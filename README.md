@@ -21,7 +21,7 @@ RBarut33AK, farklı web yazılımlarının kurulum dosyalarını tek bir PHP ara
 
 ## Kullanım
 
-1. `rbarut33ak.php` dosyasını sitenin web yayın dizinine yükleyin.
+1. [GitHub Releases bölümünden](https://github.com/rbarut33/RBarut33AK/releases/latest) güncel `rbarut33ak.php` dosyasını indirin ve sitenin web yayın dizinine yükleyin.
 2. `https://alanadiniz.com/rbarut33ak.php` adresini tarayıcıda açın.
 3. Kategoriler arasından incelemek istediğiniz sistemi seçin.
 4. Açıklamaları ve paket bilgilerini gözden geçirin.
@@ -48,7 +48,7 @@ Platformların kendi veritabanı ve sunucu gereksinimleri ayrıca karşılanmal�
 
 ## İndirme
 
-Güncel dağıtım dosyası [GitHub Releases](https://github.com/rbarut33/RBarut33AK/releases) bölümünde yayımlanır.
+Güncel dağıtım dosyası yalnızca [GitHub Releases](https://github.com/rbarut33/RBarut33AK/releases) bölümünde yayımlanır; kaynak depoda ayrıca tutulmaz.
 
 [**rbarut33ak.php dosyasını indir**](https://github.com/rbarut33/RBarut33AK/releases/download/v1/rbarut33ak.php)
 
