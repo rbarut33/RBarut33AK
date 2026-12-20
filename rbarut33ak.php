@@ -25,10 +25,26 @@ function platformConfig(): array { global $PLATFORMS; $key=(string)($_SESSION['s
 function githubSourceConfig(string $platform): ?array {
     $sources = [
         'drupal' => ['repository' => 'rbarut33/RBarut33-DropAll', 'branch' => 'package', 'required' => ['composer.json', 'web/core/install.php', 'web/core/lib/Drupal.php']],
-        'opencart' => ['repository' => 'opencart/opencart', 'branch' => 'master', 'prefix' => 'upload/', 'required' => ['system/framework.php', 'install/index.php', 'index.php']],
+        'opencart' => ['repository' => 'opencart/opencart', 'branch' => 'master', 'prefix' => 'upload/', 'required' => ['upload/system/framework.php', 'upload/install/index.php', 'upload/index.php']],
         'processwire' => ['repository' => 'processwire/processwire', 'branch' => 'master', 'required' => ['wire/core/ProcessWire.php', 'install.php', 'index.php']],
     ];
     return $sources[$platform] ?? null;
+}
+
+function gitBlobSha1File(string $path): string|false {
+    $size = @filesize($path);
+    if ($size === false) return false;
+    $handle = @fopen($path, 'rb');
+    if (!$handle) return false;
+    $context = hash_init('sha1');
+    hash_update($context, 'blob ' . $size . "\\0");
+    while (!feof($handle)) {
+        $chunk = fread($handle, 1024 * 1024);
+        if ($chunk === false) { fclose($handle); return false; }
+        if ($chunk !== '') hash_update($context, $chunk);
+    }
+    fclose($handle);
+    return hash_final($context);
 }
 
 function fetchGithubSourceManifest(string $platform): array {
@@ -846,9 +862,8 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
     }
     if ($githubSourceManifest) {
         $archivePrefix = $stripArchiveRoot && count($topLevel) === 1 ? (string)array_key_first($topLevel) . '/' : '';
-        $sourcePrefix = (string)($githubSource['prefix'] ?? '');
         foreach ($githubSourceManifest as $sourcePath => $sourceInfo) {
-            $archivePath = $archivePrefix . $sourcePrefix . $sourcePath;
+            $archivePath = $archivePrefix . $sourcePath;
             $entryIndex = $zip->locateName($archivePath);
             if ($entryIndex === false) {
                 $zip->close();
@@ -1029,8 +1044,7 @@ if ($githubSourceManifest) {
     $sourceCount = count($githubSourceManifest);
     $sourceIndex = 0;
     foreach ($githubSourceManifest as $sourcePath => $sourceInfo) {
-        $relative = $sourcePrefix !== '' ? substr($sourcePath, strlen($sourcePrefix)) : $sourcePath;
-        if ($relative === $sourcePath && $sourcePrefix !== '') $relative = $sourcePath;
+        $relative = $sourcePrefix !== '' && str_starts_with($sourcePath, $sourcePrefix) ? substr($sourcePath, strlen($sourcePrefix)) : $sourcePath;
         if ($relative === 'index.php' && $selectedPlatform !== 'drupal') $relative = '.rbarut33-new-index.php';
         if ($selectedPlatform === 'drupal' && $relative === 'index.php') continue;
         $fullPath = TARGET_DIR . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
@@ -1038,8 +1052,8 @@ if ($githubSourceManifest) {
         if (!is_file($fullPath) || (int)filesize($fullPath) !== (int)$sourceInfo['size']) {
             failInstall('Kaynak deposundaki dosya hedefe eksiksiz aktarılmadı: ' . $sourcePath);
         }
-        $actualBlob = sha1('blob ' . filesize($fullPath) . "\0" . file_get_contents($fullPath));
-        if (!hash_equals((string)$sourceInfo['sha'], $actualBlob)) {
+        $actualBlob = gitBlobSha1File($fullPath);
+        if (!is_string($actualBlob) || !hash_equals((string)$sourceInfo['sha'], $actualBlob)) {
             failInstall('Aktarılan dosyanın içeriği kaynak depoyla eşleşmiyor: ' . $sourcePath);
         }
         $sourceIndex++;
