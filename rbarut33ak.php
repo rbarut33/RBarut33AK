@@ -574,7 +574,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       sourceUrlInput.disabled=locked;sourceFileInput.disabled=locked;
       document.getElementById("useUrlSource").disabled=locked;document.getElementById("useUploadSource").disabled=locked;
       removeSourceButton.hidden=!locked;
-      removeSourceButton.textContent=activePackageSource==="url"?"URL'yi kaldır":"Yüklenen dosyayı kaldır";
+      removeSourceButton.textContent=activePackageSource==="url"?"URL bağlantısını kaldır":"Yüklenen dosyayı kaldır";
       if(locked)sourceStatus.textContent=activePackageSource==="url"?"Özel ZIP bağlantısı seçili. Diğer kaynaklar kilitlendi.":"Cihazdan yüklenen ZIP seçili. Diğer kaynaklar kilitlendi.";
       else sourceStatus.textContent="Henüz özel kaynak seçilmedi. Resmî kaynak kullanılacak.";
     }
