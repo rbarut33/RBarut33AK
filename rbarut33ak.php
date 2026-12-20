@@ -29,9 +29,9 @@ function detectInstalledPlatforms(): array {
         'ProcessWire' => is_file($root . 'wire' . DIRECTORY_SEPARATOR . 'core' . DIRECTORY_SEPARATOR . 'ProcessWire.php'),
         'Grav' => is_file($root . 'system' . DIRECTORY_SEPARATOR . 'defines.php') && is_file($root . 'index.php'),
         'Moodle' => is_file($root . 'version.php') && is_dir($root . 'admin'),
-        'OpenCart' => is_file($root . 'system' . DIRECTORY_SEPARATOR . 'framework.php') && is_file($root . 'install' . DIRECTORY_SEPARATOR . 'index.php'),
-        'phpBB' => is_file($root . 'includes' . DIRECTORY_SEPARATOR . 'functions.php') && is_file($root . 'install' . DIRECTORY_SEPARATOR . 'app.php'),
-        'PrestaShop' => is_file($root . 'config' . DIRECTORY_SEPARATOR . 'defines.inc.php') && is_file($root . 'install' . DIRECTORY_SEPARATOR . 'index.php'),
+        'OpenCart' => is_file($root . 'system' . DIRECTORY_SEPARATOR . 'framework.php') && is_file($root . 'config.php'),
+        'phpBB' => is_file($root . 'includes' . DIRECTORY_SEPARATOR . 'functions.php') && is_file($root . 'common.php'),
+        'PrestaShop' => is_file($root . 'config' . DIRECTORY_SEPARATOR . 'defines.inc.php') && is_file($root . 'classes' . DIRECTORY_SEPARATOR . 'PrestaShopAutoload.php'),
     ];
     return array_keys(array_filter($markers));
 }
