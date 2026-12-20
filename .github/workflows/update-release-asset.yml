@@ -22,7 +22,9 @@ jobs:
           php-version: '8.3'
 
       - name: Validate PHP syntax
-        run: php -l rbarut33ak.php
+        run: |
+          php -l rbarut33ak.php
+          php -l rbarut33ak-live-preview.php
 
       - name: Replace v1 Release download
         env:
