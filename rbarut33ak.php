@@ -106,26 +106,63 @@ function fetchGithubSourceManifest(string $platform): array {
 }
 
 function checkArchiveSourceBeforeDownload(string $url): array {
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [
+    // HEAD yalnızca dosya boyutu gibi metadata içindir; asıl erişilebilirlik gerçek GET ile sınanır.
+    $head = curl_init($url);
+    curl_setopt_array($head, [
         CURLOPT_NOBODY => true,
         CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS => 5,
+        CURLOPT_CONNECTTIMEOUT => 20,
+        CURLOPT_TIMEOUT => 30,
+        CURLOPT_USERAGENT => 'RBarut33AK/1.0',
+        CURLOPT_HTTPHEADER => ['Accept: application/zip, application/octet-stream, */*'],
+    ]);
+    curl_exec($head);
+    $headHttp = (int)curl_getinfo($head, CURLINFO_HTTP_CODE);
+    $headLength = (int)curl_getinfo($head, CURLINFO_CONTENT_LENGTH_DOWNLOAD);
+    curl_close($head);
+
+    if ($headLength > MAX_ARCHIVE_BYTES) {
+        throw new RuntimeException('Paket kaynağının bildirdiği boyut izin verilen sınırı aşıyor (' . $headLength . ' bayt).');
+    }
+
+    // Range desteklenmese ve sunucu HTTP 200 dönse bile yalnızca ilk gövde parçası alınır.
+    $received = 0;
+    $get = curl_init($url);
+    curl_setopt_array($get, [
+        CURLOPT_RETURNTRANSFER => false,
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_MAXREDIRS => 5,
         CURLOPT_CONNECTTIMEOUT => 20,
         CURLOPT_TIMEOUT => 45,
         CURLOPT_USERAGENT => 'RBarut33AK/1.0',
         CURLOPT_HTTPHEADER => ['Accept: application/zip, application/octet-stream, */*'],
+        CURLOPT_RANGE => '0-0',
+        CURLOPT_WRITEFUNCTION => static function ($curl, string $chunk) use (&$received): int {
+            $received += strlen($chunk);
+            return 0; // Bir parça alındıktan sonra aktarımı kasıtlı olarak kes.
+        },
     ]);
-    curl_exec($ch);
-    $error = curl_error($ch);
-    $http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $length = (int)curl_getinfo($ch, CURLINFO_CONTENT_LENGTH_DOWNLOAD);
-    curl_close($ch);
-    if ($http < 200 || $http >= 400 || $length === 0 || $length > MAX_ARCHIVE_BYTES) {
-        throw new RuntimeException('Paket kaynağı indirme öncesi doğrulanamadı (HTTP ' . $http . ', bildirilen boyut ' . $length . ' bayt).' . ($error !== '' ? ' ' . $error : ''));
+    $getResult = curl_exec($get);
+    $getHttp = (int)curl_getinfo($get, CURLINFO_HTTP_CODE);
+    $getError = curl_error($get);
+    $getErrno = curl_errno($get);
+    $getLength = (int)curl_getinfo($get, CURLINFO_CONTENT_LENGTH_DOWNLOAD);
+    curl_close($get);
+
+    $length = $headLength > 0 ? $headLength : $getLength;
+    if ($length > MAX_ARCHIVE_BYTES) {
+        throw new RuntimeException('Paket kaynağının bildirdiği boyut izin verilen sınırı aşıyor (' . $length . ' bayt).');
     }
-    return ['http' => $http, 'length' => $length];
+    // CURLOPT_WRITEFUNCTION aktarımı ilk parçada bilerek durdurduğu için CURLE_WRITE_ERROR beklenir.
+    $probeStoppedEarly = $getErrno === CURLE_WRITE_ERROR && $received > 0;
+    $probeOk = ($getHttp === 200 || $getHttp === 206) && $received > 0
+        && ($getResult === true || $probeStoppedEarly);
+    if (!$probeOk) {
+        throw new RuntimeException('Paketin gerçek indirme bağlantısı doğrulanamadı (HEAD HTTP ' . $headHttp . ', GET HTTP ' . $getHttp . ', alınan ilk veri ' . $received . ' bayt).' . ($getError !== '' ? ' ' . $getError : ''));
+    }
+    return ['http' => $getHttp, 'length' => $length, 'probe_bytes' => $received];
 }
 
 function verifyZipEntryCrc(ZipArchive $zip, int $index): bool {
@@ -272,24 +309,15 @@ function runPreflight(): array {
     $networkOk = false;
     $networkDetail = 'Bağlantı kurulamadı';
     if (function_exists('curl_init')) {
-        $checkUrl = platformConfig()['archive'];
-        $ch = curl_init($checkUrl);
-        curl_setopt_array($ch, [
-            CURLOPT_NOBODY => true,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_MAXREDIRS => 5,
-            CURLOPT_CONNECTTIMEOUT => 15,
-            CURLOPT_TIMEOUT => 30,
-            CURLOPT_USERAGENT => 'RBarut33AK/1.0',
-            CURLOPT_HTTPHEADER => ['Accept: application/vnd.github+json'],
-            CURLOPT_RETURNTRANSFER => true,
-        ]);
-        curl_exec($ch);
-        $networkError = curl_error($ch);
-        $http = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-        $networkOk = $http >= 200 && $http < 400;
-        $networkDetail = $networkOk ? 'GitHub bağlantısı başarılı (HTTP ' . $http . ')' : 'HTTP ' . $http . ($networkError !== '' ? ' — ' . $networkError : '');
+        try {
+            $checkUrl = platformConfig()['archive'];
+            $sourceProbe = checkArchiveSourceBeforeDownload($checkUrl);
+            $networkOk = true;
+            $networkDetail = 'Gerçek GET bağlantısı başarılı (HTTP ' . $sourceProbe['http'] . ', ilk veri alındı'
+                . ($sourceProbe['length'] > 0 ? ', paket boyutu ' . $sourceProbe['length'] . ' bayt' : ', paket boyutu sunucu tarafından bildirilmedi') . ').';
+        } catch (Throwable $networkError) {
+            $networkDetail = $networkError->getMessage();
+        }
     }
     $checks[] = ['Paket indirme kaynağı bağlantı testi', $networkOk, $networkDetail];
 
@@ -686,7 +714,7 @@ try {
         progress('VERIFY', 100, count($githubSourceManifest) . ' kaynak dosyası listelendi; zorunlu dosyalar ve Git nesne kayıtları doğrulandı');
     } else {
         $sourceCheck = checkArchiveSourceBeforeDownload($platform['archive']);
-        progress('VERIFY', 100, 'Paket kaynağı erişilebilir; HTTP ' . $sourceCheck['http'] . ($sourceCheck['length'] > 0 ? ', bildirilen boyut ' . $sourceCheck['length'] . ' bayt' : ', kaynak boyutu sunucu tarafından bildirilmedi'));
+        progress('VERIFY', 100, 'Gerçek GET bağlantısı doğrulandı; HTTP ' . $sourceCheck['http'] . ($sourceCheck['length'] > 0 ? ', bildirilen paket boyutu ' . $sourceCheck['length'] . ' bayt' : ', paket boyutu sunucu tarafından bildirilmedi'));
     }
 } catch (Throwable $sourceError) {
     respond('ERROR:0:Kaynak kontrolü başarısız; paket indirilmedi ve hedef dizine dokunulmadı. ' . $sourceError->getMessage(), 502);
