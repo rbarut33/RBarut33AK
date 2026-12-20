@@ -1,0 +1,38 @@
+name: Publish RBarut33AK release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/publish-installer.yml
+      - rbarut33ak.php
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP for syntax validation
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+
+      - name: Validate installer PHP syntax
+        run: php -l rbarut33ak.php
+
+      - name: Create release if needed and publish installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view v1 >/dev/null 2>&1; then
+            gh release create v1 \
+              --title "RBarut33AK – Aktarma ve Kurulum Aracı" \
+              --notes "RBarut33AK 1.0.0 – Aktarma ve Kurulum Aracı'nın ilk sürümü."
+          fi
+          gh release upload v1 rbarut33ak.php#rbarut33ak.php --clobber
