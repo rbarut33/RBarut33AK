@@ -449,7 +449,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 <div class="platform-choice" role="button" tabindex="0" data-platform="prestashop"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=prestashop.com&amp;sz=128" alt="PrestaShop logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">PrestaShop</span></div>
 <div class="platform-choice" role="button" tabindex="0" data-platform="opencart"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=opencart.com&amp;sz=128" alt="OpenCart logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">OpenCart</span></div></div></div>
 <div class="platform-group"><h4>Eğitim</h4><div class="platform-list"><div class="platform-choice" role="button" tabindex="0" data-platform="moodle"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=moodle.org&amp;sz=128" alt="Moodle logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">Moodle</span></div></div></div>
-</div></div><div id="platformInfo" class="mode-card" hidden><strong id="platformInfoName"></strong><p id="platformInfoDescription"></p><p id="platformInfoVersion"></p></div><button type="button" id="runPreflight" hidden>Sunucu kontrollerini yeniden yap</button><ul class="check-list" id="preflightChecks" hidden><li>Sunucu kontrolü başlatılıyor...</li></ul><p id="preflightStatus" role="status" hidden></p><div class="actions"><button type="button" class="secondary back" data-back="1" disabled>Geri</button><button type="button" class="next" data-next="2" id="preflightNext" disabled>İleri</button></div></section>';
+</div></div><div id="platformInfo" class="mode-card" hidden><strong id="platformInfoName"></strong><p id="platformInfoDescription"></p><p id="platformInfoVersion"></p></div><button type="button" id="runPreflight" hidden>Sunucu kontrollerini yeniden yap</button><ul class="check-list" id="preflightChecks" hidden><li>Sunucu kontrolü başlatılıyor...</li></ul><p id="preflightStatus" role="status" hidden></p><div class="actions"><button type="button" class="secondary back" data-back="1" disabled>Geri</button><button type="button" class="green" id="cleanupButton">Temizle</button><button type="button" class="next" data-next="2" id="preflightNext" disabled>İleri</button></div></section>';
     echo '<div id="platformConfirm" class="modal-backdrop" hidden><div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="platformConfirmTitle"><b id="platformConfirmTitle">Kurulum onayı</b><p id="platformConfirmText"></p><div class="actions"><button type="button" class="secondary" id="cancelPlatformChange">Vazgeç</button><button type="button" id="confirmPlatformChange">Evet, devam et</button></div></div></div>';
     echo '<section class="step" data-step="2"><div class="step-count">AŞAMA 2 / 4</div><p class="step-help">Seçilen platform: <strong id="selectedPlatformStep2">Drupal</strong></p><h3>Kurulum hazırlığı</h3><p>Platforma ait kurulum hazırlıkları tamamlanır. Drupal için özel erişim anahtarı doğrulaması uygulanır.</p>';
     
@@ -509,6 +509,22 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       finally{button.disabled=false;button.textContent="Sunucu kontrollerini başlat";}
     });
     const legacyRemoveButton=document.getElementById("chooseRemove");if(legacyRemoveButton)legacyRemoveButton.remove();
+    const cleanupButton=document.getElementById("cleanupButton");
+    if(cleanupButton)cleanupButton.addEventListener("click",async()=>{
+      const originalText=cleanupButton.textContent;
+      cleanupButton.disabled=true;cleanupButton.textContent="Temizleniyor...";
+      try{
+        const data=new FormData(form);data.set("action","cleanup");
+        const response=await fetch(location.href,{method:"POST",body:data,cache:"no-store"});
+        const result=(await response.text()).trim();
+        if(!response.ok||!result.startsWith("SUCCESS:"))throw new Error(result.replace(/^ERROR:[^:]*:/,"")||"Geçici dosyalar temizlenemedi.");
+        const status=document.getElementById("preflightStatus");status.hidden=false;status.style.color="#006400";status.textContent=result.replace(/^SUCCESS:[^:]*:/,"");
+        cleanupButton.textContent="Temizlendi";
+      }catch(error){
+        const status=document.getElementById("preflightStatus");status.hidden=false;status.style.color="#8b1e1e";status.textContent=error.message;
+        cleanupButton.textContent=originalText;
+      }finally{cleanupButton.disabled=false;}
+    });
     if(initialInstalled.length){document.getElementById("preflightStatus").textContent="Kurulu platform otomatik tespit edildi.";document.getElementById("preflightChecks").innerHTML="<li>Kurulu platform: "+initialInstalled.join(", ")+"</li>";}
     else if(Object.keys(initialPartial).length){document.getElementById("preflightStatus").textContent="Önceki denemeden kalan dosyalar bulundu. "+partialSummary(initialPartial)+". Devam edildiğinde mevcut dosyalar korunacak, yalnızca eksik dosyalar eklenecek.";document.getElementById("preflightStatus").style.color="#8b1e1e";document.getElementById("preflightChecks").innerHTML="<li>Mevcut dosyalar tespit edildi; bunlar yeniden yüklenmeyecek.</li>";}
     showStep(1);
@@ -599,6 +615,30 @@ if (($_POST['action'] ?? '') === 'preflight') {
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode(['ok'=>$preflight['ok'],'checks'=>$preflight['checks'],'installed_platforms'=>$installed,'partial_installations'=>$partial,'install_key'=>$requestedPlatform==='drupal'?($_SESSION['install_key']??''):'','recovery_required'=>false],JSON_UNESCAPED_UNICODE);
     exit;
+}
+
+if (($_POST['action'] ?? '') === 'cleanup') {
+    $cleanupCsrf = (string)($_POST['csrf'] ?? '');
+    if (empty($_SESSION['install_csrf']) || !hash_equals($_SESSION['install_csrf'], $cleanupCsrf)) {
+        respond('ERROR:0:Oturum doğrulanamadı. Sayfayı yenileyip tekrar deneyin.', 403);
+    }
+    $tempDirectory = realpath(sys_get_temp_dir());
+    if ($tempDirectory === false || !is_dir($tempDirectory) || !is_writable($tempDirectory)) {
+        respond('ERROR:0:Geçici dosya dizinine erişilemiyor.', 500);
+    }
+    $removed = 0;
+    $failed = 0;
+    foreach (scandir($tempDirectory) ?: [] as $tempName) {
+        if ($tempName === '.' || $tempName === '..') continue;
+        $isInstallerArchive = preg_match('/^rbarut33-(?:drupal|grav|joomla|moodle|opencart|phpbb|prestashop|processwire|wordpress)-[a-f0-9]{16}\\.zip$/i', $tempName) === 1;
+        $isInstallerTemp = str_starts_with($tempName, 'rbarut33-missing-');
+        if (!$isInstallerArchive && !$isInstallerTemp) continue;
+        $tempPath = $tempDirectory . DIRECTORY_SEPARATOR . $tempName;
+        if (is_link($tempPath) || !is_file($tempPath)) continue;
+        if (@unlink($tempPath)) $removed++; else $failed++;
+    }
+    if ($failed > 0) respond('ERROR:0:' . $failed . ' geçici dosya temizlenemedi. Temizlenen: ' . $removed, 500);
+    respond('SUCCESS:100:Kurulum aracına ait ' . $removed . ' geçici dosya temizlendi. Site dosyalarına dokunulmadı.');
 }
 
 if (($_POST['action'] ?? '') === 'remove') {
