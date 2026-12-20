@@ -37,7 +37,7 @@ function gitBlobSha1File(string $path): string|false {
     $handle = @fopen($path, 'rb');
     if (!$handle) return false;
     $context = hash_init('sha1');
-    hash_update($context, 'blob ' . $size . "\\0");
+    hash_update($context, 'blob ' . $size . "\0");
     while (!feof($handle)) {
         $chunk = fread($handle, 1024 * 1024);
         if ($chunk === false) { fclose($handle); return false; }
