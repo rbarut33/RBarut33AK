@@ -395,6 +395,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     p{margin:9px 0 14px}
     form{width:100%;margin:0}
     .brand-header{display:flex;align-items:center;justify-content:flex-start;gap:12px;margin:0 auto 18px;padding:8px 4px 14px;border-bottom:1px solid #e8c98a;max-width:680px}
+    .brand-header[hidden]{display:none!important}
     .brand-header img{display:block;width:150px;height:58px;object-fit:contain;flex:none}
     .brand-header span{font-family:Arial,sans-serif;font-size:clamp(18px,4vw,22px);font-weight:800;letter-spacing:.2px;color:#800020}
     .step{display:none!important}
