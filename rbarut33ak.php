@@ -346,7 +346,26 @@ function runPreflight(): array {
 
     $networkOk = false;
     $networkDetail = 'Bağlantı kurulamadı';
-    if (function_exists('curl_init')) {
+    $selectedSource = $_SESSION['package_source'] ?? null;
+    if (is_array($selectedSource) && ($selectedSource['type'] ?? '') === 'upload') {
+        $uploadedPath = (string)($selectedSource['path'] ?? '');
+        $tempDir = realpath(sys_get_temp_dir());
+        $networkOk = $tempDir !== false
+            && str_starts_with($uploadedPath, $tempDir . DIRECTORY_SEPARATOR . 'rbarut33-upload-')
+            && is_file($uploadedPath) && !is_link($uploadedPath) && is_readable($uploadedPath);
+        $networkDetail = $networkOk ? 'Seçilen ZIP sunucuya yüklendi ve arşiv doğrulaması tamamlandı.' : 'Seçilen ZIP geçici alanda bulunamadı; yeniden seçin.';
+    } elseif (is_array($selectedSource) && ($selectedSource['type'] ?? '') === 'url') {
+        try {
+            $checkUrl = (string)($selectedSource['url'] ?? '');
+            validatePublicArchiveUrl($checkUrl);
+            $sourceProbe = checkArchiveSourceBeforeDownload($checkUrl);
+            $networkOk = true;
+            $networkDetail = 'Seçilen ZIP bağlantısı başarılı (HTTP ' . $sourceProbe['http'] . ', ilk veri alındı'
+                . ($sourceProbe['length'] > 0 ? ', paket boyutu ' . $sourceProbe['length'] . ' bayt' : ', paket boyutu sunucu tarafından bildirilmedi') . ').';
+        } catch (Throwable $networkError) {
+            $networkDetail = $networkError->getMessage();
+        }
+    } elseif (function_exists('curl_init')) {
         try {
             $checkUrl = platformConfig()['archive'];
             $sourceProbe = checkArchiveSourceBeforeDownload($checkUrl);
@@ -637,14 +656,30 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     let activePackageSource=sourceInitial?sourceInitial.value:"";
     function paintPackageSource(){
       const locked=!!activePackageSource;
-      sourceUrlInput.disabled=locked;sourceFileInput.disabled=locked;choosePackageFile.disabled=locked;
+      sourceUrlInput.disabled=false;sourceUrlInput.readOnly=locked;
+      sourceFileInput.disabled=locked;choosePackageFile.disabled=false;
+      sourceUrlInput.setAttribute("aria-label",locked?"Seçili ZIP kaynağı; kaldırmak için dokunun":"Doğrudan ZIP bağlantısı (HTTPS)");
+      choosePackageFile.setAttribute("aria-label",locked?"Seçili ZIP dosyasını kaldır":"Cihazdan ZIP dosyası seç");
       sourceStatus.hidden=!locked;
-      if(locked)sourceStatus.textContent=activePackageSource==="url"?"Özel ZIP bağlantısı seçildi.":"Cihazdan ZIP dosyası seçildi.";
+      if(locked&&!sourceStatus.textContent)sourceStatus.textContent=activePackageSource==="url"?"ZIP bağlantısı seçildi. Kaldırmak için alana dokunun.":"ZIP dosyası yüklendi. Kaldırmak için simgeye dokunun.";
+    }
+    async function removePackageSource(){
+      if(!activePackageSource)return true;
+      const label=activePackageSource==="url"?"Seçili ZIP bağlantısı":"Yüklenen ZIP dosyası";
+      if(!window.confirm(label+" kaldırılsın mı?"))return false;
+      const data=new FormData(form);data.set("action","remove_package_source");
+      try{
+        const response=await fetch(location.href,{method:"POST",body:data,cache:"no-store"});
+        const result=(await response.text()).trim();
+        if(!response.ok||!result.startsWith("SUCCESS:"))throw new Error(result.replace(/^ERROR:[^:]*:/,"")||"Seçili kaynak kaldırılamadı.");
+        activePackageSource="";sourceUrlInput.value="";sourceFileInput.value="";
+        sourceStatus.textContent="";sourceStatus.hidden=true;paintPackageSource();return true;
+      }catch(error){sourceStatus.hidden=false;sourceStatus.style.color="#8b1e1e";sourceStatus.textContent=error.message;return false;}
     }
     async function sourceAction(type){
       const data=new FormData(form);data.set("action","set_package_source");data.set("package_source_type",type);
       sourceStatus.hidden=false;sourceStatus.style.color="#665b50";sourceStatus.textContent="Paket kaynağı kontrol ediliyor...";
-      sourceUrlInput.disabled=true;choosePackageFile.disabled=true;
+      sourceUrlInput.readOnly=true;choosePackageFile.disabled=true;
       try{
         const response=await fetch(location.href,{method:"POST",body:data,cache:"no-store"});
         const result=(await response.text()).trim();
@@ -654,10 +689,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         paintPackageSource();
       }catch(error){
         sourceStatus.textContent=error.message;sourceStatus.style.color="#8b1e1e";
-        sourceUrlInput.disabled=!!activePackageSource;choosePackageFile.disabled=!!activePackageSource;
+        sourceUrlInput.readOnly=false;choosePackageFile.disabled=false;
       }
     }
-    choosePackageFile.addEventListener("click",()=>{if(!activePackageSource)sourceFileInput.click();});
+    choosePackageFile.addEventListener("click",async()=>{if(activePackageSource){await removePackageSource();return;}sourceFileInput.click();});
+    sourceUrlInput.addEventListener("click",async()=>{if(activePackageSource){await removePackageSource();}});
+    sourceUrlInput.addEventListener("focus",async()=>{if(activePackageSource){sourceUrlInput.blur();await removePackageSource();}});
     sourceFileInput.addEventListener("change",()=>{if(sourceFileInput.files&&sourceFileInput.files.length)sourceAction("upload");});
     sourceUrlInput.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();if(!activePackageSource&&sourceUrlInput.value.trim())sourceAction("url");}});
     sourceHelpButton.addEventListener("click",()=>{const open=sourceHelp.hidden;sourceHelp.hidden=!open;sourceHelpButton.setAttribute("aria-expanded",String(open));});
