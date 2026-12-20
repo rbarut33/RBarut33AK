@@ -216,20 +216,32 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     .mode-choice button{min-height:48px;margin:0}
     .mode-card{border:1px solid #e8c98a;border-radius:12px;background:#fffaf0;padding:16px;margin:12px 0}
     .mode-card p{margin-bottom:0;color:#51483f}
-    .platform-scroll{width:100%;overflow-x:auto;padding-bottom:8px}
-    #platformList{display:grid;grid-template-columns:repeat(5,minmax(112px,1fr));gap:12px;min-width:620px}
-    .platform-group{margin:0;min-width:0}.platform-group h4{margin:0 0 10px;color:#800020;font-size:15px;line-height:1.3;text-align:center}
-    .platform-list{display:flex;flex-direction:column;gap:8px;margin:0}
-    .platform-choice{width:100%;max-width:none;min-width:0;margin:0;min-height:78px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;background:linear-gradient(180deg,#fff 0%,#fffaf0 100%);color:#29231f;border:1px solid #eadfc8;border-radius:12px;box-shadow:0 3px 12px rgba(60,35,20,.05);transition:transform .15s,border-color .15s,box-shadow .15s}
-    .platform-icon{width:34px;height:34px;display:block;object-fit:contain;padding:2px;border-radius:7px;background:transparent}
-    .platform-name{font-size:13px;font-weight:700}
+    .platform-scroll{width:100%;overflow:visible;padding:0}
+    #platformList{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%;min-width:0}
+    .platform-group{margin:0;min-width:0}.platform-group h4{margin:0 0 8px;color:#800020;font-size:14px;line-height:1.2;text-align:center;white-space:nowrap}
+    .platform-list{display:flex;flex-direction:column;gap:7px;margin:0}
+    .platform-choice{width:100%;max-width:none;min-width:0;margin:0;min-height:68px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;background:linear-gradient(180deg,#fff 0%,#fffaf0 100%);color:#29231f;border:1px solid #eadfc8;border-radius:9px;box-shadow:0 2px 7px rgba(60,35,20,.05);transition:transform .15s,border-color .15s,box-shadow .15s}
+    .platform-icon{width:27px;height:27px;display:block;object-fit:contain;padding:1px;border-radius:6px;background:transparent}
+    .platform-name{font-size:12px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
     .platform-choice.is-installed{border:2px solid #8b1e1e;background:#fff4f4;color:#8b1e1e}
     .platform-choice.selected{border:2px solid #006400;background:#edf8ed;color:#006400}
     .platform-choice.is-disabled{opacity:.48;filter:grayscale(1);cursor:not-allowed;background:#f5f5f5;pointer-events:none}
     .platform-choice:focus-visible{outline:3px solid #006400;outline-offset:2px}
     .platform-choice:not(.is-disabled):active{transform:scale(.98)}
     .platform-warning{padding:11px 12px;border:1px solid #e5b84b;border-radius:9px;background:#fff8df;color:#6b4b00;font-weight:700;margin:12px 0}
-    @media(max-width:520px){#platformList{min-width:620px}.platform-choice{min-height:72px}}
+    @media(max-width:520px){
+      body{padding:12px 8px}
+      .brand-header{gap:8px;margin-bottom:12px;padding:4px 2px 10px}
+      .brand-header img{width:108px;height:44px}
+      .brand-header span{font-size:17px}
+      #platformList{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+      .platform-group h4{font-size:10px;margin-bottom:5px;white-space:normal}
+      .platform-list{gap:5px}
+      .platform-choice{min-height:54px;padding:5px 2px;gap:3px;border-radius:7px}
+      .platform-icon{width:20px;height:20px}
+      .platform-name{font-size:9px;line-height:1.05;overflow-wrap:anywhere}
+      .panel,.mode-card{padding:10px}
+    }
     .modal-backdrop{position:fixed;inset:0;z-index:30;background:rgba(30,20,15,.42);display:flex;align-items:center;justify-content:center;padding:18px}
     .modal-backdrop[hidden]{display:none}
     .modal-panel{width:min(100%,340px);padding:16px;border:1px solid #e8c98a;border-radius:12px;background:#fffaf0;box-shadow:0 12px 40px rgba(0,0,0,.2)}
@@ -244,8 +256,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<header class="brand-header"><img src="https://raw.githubusercontent.com/rbarut33/RBarut33-tema/main/assets/img/logo.png" alt="RB"><span>Aktarma ve Kurulum</span></header>';
 
     echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '"><input type="hidden" id="selected_platform" name="selected_platform" value=""><input type="hidden" id="initialInstalledPlatforms" value="' . $initialInstalledJson . '">';
-    echo '<section class="step active" data-step="0"><div class="mode-card"><h3>Platform seçin</h3><p>İhtiyacınıza uygun sistemi kategorisinden seçin. Kurulu sistem varsa kaldırmak için doğrudan o sistemin adına dokunun.</p><button type="button" id="chooseInstall">Platformları görüntüle</button></div></section>';
-    echo '<section class="step" data-step="1"><div class="step-count">KURULUM SEÇİMİ</div><div class="platform-warning" id="platformWarning" hidden>Yükleme yapabilmek için öncelikle yüklü olan sistemi kaldırmanız gerekiyor.</div><h3>Platform seçin</h3><div class="platform-scroll"><div id="platformList">
+    echo '<section class="step active" data-step="1"><div class="platform-warning" id="platformWarning" hidden>Yükleme yapabilmek için öncelikle yüklü olan sistemi kaldırmanız gerekiyor.</div><div class="platform-scroll"><div id="platformList">
 <div class="platform-group"><h4>CMS</h4><div class="platform-list">
 <div class="platform-choice" role="button" tabindex="0" data-platform="wordpress"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=wordpress.org&amp;sz=128" alt="WordPress logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">WordPress</span></div>
 <div class="platform-choice" role="button" tabindex="0" data-platform="drupal"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=drupal.org&amp;sz=128" alt="Drupal logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">Drupal</span></div>
@@ -258,7 +269,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 <div class="platform-choice" role="button" tabindex="0" data-platform="opencart"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=opencart.com&amp;sz=128" alt="OpenCart logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">OpenCart</span></div></div></div>
 <div class="platform-group"><h4>Eğitim</h4><div class="platform-list"><div class="platform-choice" role="button" tabindex="0" data-platform="moodle"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=moodle.org&amp;sz=128" alt="Moodle logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">Moodle</span></div></div></div>
 </div></div><div id="platformInfo" class="mode-card" hidden><strong id="platformInfoName"></strong><p id="platformInfoDescription"></p><p id="platformInfoVersion"></p></div><button type="button" id="runPreflight" hidden>Sunucu kontrollerini yeniden yap</button><ul class="check-list" id="preflightChecks" hidden><li>Sunucu kontrolü başlatılıyor...</li></ul><p id="preflightStatus" role="status" hidden></p><button type="button" class="next" data-next="2" id="preflightNext" disabled>İleri</button></section>';
-    echo '<div id="platformConfirm" class="modal-backdrop" hidden><div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="platformConfirmTitle"><b id="platformConfirmTitle">Kurulum seçimini değiştirmek istiyor musunuz?</b><p id="platformConfirmText"></p><div class="actions"><button type="button" class="secondary" id="cancelPlatformChange">Vazgeç</button><button type="button" id="confirmPlatformChange">Evet, değiştir</button></div></div></div>';
+    echo '<div id="platformConfirm" class="modal-backdrop" hidden><div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="platformConfirmTitle"><b id="platformConfirmTitle">Kurulum onayı</b><p id="platformConfirmText"></p><div class="actions"><button type="button" class="secondary" id="cancelPlatformChange">Vazgeç</button><button type="button" id="confirmPlatformChange">Evet, devam et</button></div></div></div>';
     echo '<section class="step" data-step="2"><div class="step-count">AŞAMA 2 / 4</div><p class="step-help">Seçilen platform: <strong id="selectedPlatformStep2">Drupal</strong></p><h3>Kurulum erişim anahtarı</h3><p>Kuruluma geçmeden önce anahtarı kopyalayıp doğrulama alanına yapıştırın.</p>';
     
     echo '<div class="panel" id="recoveryPanel" hidden><b>Mevcut site için sahiplik doğrulaması</b><p>Hosting dosya yöneticisinde proje ana dizinindeki <code>rbarut33-recovery.php</code> dosyasına tanımladığınız kurtarma kodunu girin.</p><label for="recovery_code">Site sahibinin kurtarma kodu</label><input id="recovery_code" name="recovery_code" type="password" autocomplete="off" placeholder="Kurtarma kodu"></div>';
@@ -291,11 +302,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     function applyInstalledState(names){const installedMap={"Drupal":"drupal","Grav":"grav","Joomla":"joomla","Moodle":"moodle","OpenCart":"opencart","phpBB":"phpbb","PrestaShop":"prestashop","WordPress":"wordpress","ProcessWire":"processwire"};installedPlatformKey=names&&names.length?installedMap[names[0]]||"":"";const warning=document.getElementById("platformWarning"),next=document.getElementById("preflightNext");warning.hidden=!(names&&names.length);document.querySelectorAll(".platform-choice").forEach(b=>{const isInstalled=b.dataset.platform===installedPlatformKey;const otherInstalled=!!installedPlatformKey&&!isInstalled;b.classList.toggle("is-disabled",otherInstalled);b.classList.toggle("is-installed",isInstalled);b.setAttribute("aria-disabled",otherInstalled?"true":"false");b.tabIndex=otherInstalled?-1:0;});next.disabled=!!installedPlatformKey;}
     applyInstalledState(initialInstalled);
     const platformInfo={drupal:{description:"Kullanıcının Drupal CMS paketi. Dosyalar aktarıldıktan sonra Drupal kurulum ekranı açılır.",version:"2.3.1"},wordpress:{description:"WordPress içerik yönetimi ve site yayınlama platformu.",version:"Güncel kararlı paket"},joomla:{description:"Joomla içerik yönetim sistemi.",version:"6.2.2"},processwire:{description:"ProcessWire içerik yönetim sistemi.",version:"Güncel ana dal paketi"},grav:{description:"Grav dosya tabanlı içerik ve blog platformu.",version:"Güncel kararlı paket"},phpbb:{description:"phpBB topluluk forum yazılımı.",version:"3.3.20"},prestashop:{description:"PrestaShop çevrim içi mağaza platformu.",version:"9.2.2"},opencart:{description:"OpenCart çevrim içi mağaza platformu.",version:"Güncel ana dal paketi"},moodle:{description:"Moodle öğrenme yönetim sistemi.",version:"5.3 kararlı dalı"}};function paintPlatform(){document.querySelectorAll(".platform-choice").forEach(b=>{const on=!!selectedPlatform&&b.dataset.platform===selectedPlatform;b.classList.toggle("selected",on);const name=b.querySelector(".platform-name");if(name)name.textContent=(on?"✓ ":"")+platformNames[b.dataset.platform];});["selectedPlatformStep2","selectedPlatformStep3","installedPlatformName","installedPlatformSummary"].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=platformNames[selectedPlatform]||"Henüz seçilmedi";});const info=platformInfo[selectedPlatform],panel=document.getElementById("platformInfo");if(panel){panel.hidden=!info;document.getElementById("platformInfoName").textContent=platformNames[selectedPlatform]||"";document.getElementById("platformInfoDescription").textContent=info?info.description:"";document.getElementById("platformInfoVersion").textContent=info?"Paket bilgisi: "+info.version:"";}}
-    document.querySelectorAll(".platform-choice").forEach(b=>{const choose=()=>{if(b.classList.contains("is-disabled"))return;const next=b.dataset.platform;if(installedPlatformKey){if(next!==installedPlatformKey)return;selectedPlatform=next;platformField.value=next;document.getElementById("removeConfirmPlatform").textContent=platformNames[next];showStep(5);return;}if(next===selectedPlatform)return;selectedPlatform=next;platformField.value=next;paintPlatform();document.getElementById("runPreflight").hidden=false;document.getElementById("preflightChecks").hidden=false;document.getElementById("preflightStatus").hidden=false;document.getElementById("runPreflight").click();};b.addEventListener("click",choose);b.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose();}});});
-    document.getElementById("cancelPlatformChange").addEventListener("click",()=>{pendingPlatform="";platformModal.hidden=true;paintPlatform();});
-    document.getElementById("confirmPlatformChange").addEventListener("click",()=>{if(pendingPlatform){selectedPlatform=pendingPlatform;platformField.value=selectedPlatform;paintPlatform();}pendingPlatform="";platformModal.hidden=true;document.getElementById("preflightChecks").innerHTML="<li>Yeni seçim için kontrol başlatılmaya hazır.</li>";document.getElementById("preflightStatus").textContent="";document.getElementById("preflightNext").disabled=true;document.getElementById("runPreflight").hidden=false;document.getElementById("preflightChecks").hidden=false;document.getElementById("preflightStatus").hidden=false;document.getElementById("runPreflight").click();});
+    document.querySelectorAll(".platform-choice").forEach(b=>{const choose=()=>{if(b.classList.contains("is-disabled"))return;const next=b.dataset.platform;if(installedPlatformKey){if(next!==installedPlatformKey)return;selectedPlatform=next;platformField.value=next;document.getElementById("removeConfirmPlatform").textContent=platformNames[next];showStep(5);return;}if(next===selectedPlatform)return;pendingPlatform=next;document.getElementById("platformConfirmTitle").textContent=platformNames[next]+" kurulumu yapılsın mı?";document.getElementById("platformConfirmText").textContent="Seçilen platform: "+platformNames[next]+". Devam ettiğinizde önce sunucu ve paket kontrolleri yapılacak.";platformModal.hidden=false;};b.addEventListener("click",choose);b.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose();}});});
+    document.getElementById("cancelPlatformChange").addEventListener("click",()=>{pendingPlatform="";platformModal.hidden=true;});
+    document.getElementById("confirmPlatformChange").addEventListener("click",()=>{if(!pendingPlatform)return;selectedPlatform=pendingPlatform;platformField.value=selectedPlatform;pendingPlatform="";platformModal.hidden=true;paintPlatform();document.querySelector(".platform-scroll").hidden=true;document.getElementById("platformInfo").hidden=false;document.getElementById("runPreflight").hidden=false;document.getElementById("preflightChecks").hidden=false;document.getElementById("preflightStatus").hidden=false;document.getElementById("preflightChecks").innerHTML="<li>Sunucu kontrolleri başlatılıyor...</li>";document.getElementById("preflightStatus").textContent="";document.getElementById("preflightNext").disabled=true;document.getElementById("runPreflight").click();});
     paintPlatform();
-    document.getElementById("chooseInstall").addEventListener("click",()=>{showStep(1);if(!initialInstalled.length)document.getElementById("preflightStatus").textContent="Devam etmek için önce bir platform seçin.";});
     document.getElementById("selectNewPlatform").addEventListener("click",()=>window.location.reload());
     document.getElementById("runPreflight").addEventListener("click",async()=>{
       const button=document.getElementById("runPreflight");if(!platformField.value){document.getElementById("preflightStatus").textContent="Önce yüklemek istediğiniz platformu seçin.";return;}button.disabled=true;button.textContent="Kontrol ediliyor...";
@@ -316,8 +326,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       finally{button.disabled=false;button.textContent="Sunucu kontrollerini başlat";}
     });
     const legacyRemoveButton=document.getElementById("chooseRemove");if(legacyRemoveButton)legacyRemoveButton.remove();
-    if(initialInstalled.length){document.getElementById("preflightStatus").textContent="Kurulu platform otomatik tespit edildi.";document.getElementById("preflightChecks").innerHTML="<li>Kurulu platform: "+initialInstalled.join(", ")+"</li>";showStep(1);}
-    else{showStep(0);}
+    if(initialInstalled.length){document.getElementById("preflightStatus").textContent="Kurulu platform otomatik tespit edildi.";document.getElementById("preflightChecks").innerHTML="<li>Kurulu platform: "+initialInstalled.join(", ")+"</li>";}
+    showStep(1);
     document.getElementById("backFromRemove").addEventListener("click",()=>showStep(0));
     document.getElementById("confirmRemove").addEventListener("click",async()=>{
       const button=document.getElementById("confirmRemove"),box=document.getElementById("removeProgress"),title=document.getElementById("removeProgressTitle"),detail=document.getElementById("removeProgressDetail"),bar=document.getElementById("removeProgressBar"),logBox=document.getElementById("removeLog");
