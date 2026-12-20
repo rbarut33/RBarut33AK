@@ -11,9 +11,9 @@ declare(strict_types=1);
 
 $PLATFORMS = [
 'drupal'=>['label'=>'Drupal','archive'=>'https://github.com/rbarut33/RBarut33-DropAll/archive/refs/heads/package.zip','home'=>'/'],
-'grav'=>['label'=>'Grav','archive'=>'https://getgrav.org/download/core/grav-admin/latest','home'=>'/'],
+'grav'=>['label'=>'Grav','archive'=>'https://getgrav.org/download/core/grav-admin/latest','archive_fallbacks'=>['https://site.getgrav.org/download/core/grav-admin/latest'],'home'=>'/'],
 'joomla'=>['label'=>'Joomla','archive'=>'https://downloads.joomla.org/cms/joomla6/6-2-2/Joomla_6-2-2-Stable-Full_Package.zip?format=zip','home'=>'/'],
-'moodle'=>['label'=>'Moodle','archive'=>'https://download.moodle.org/download.php/stable503/moodle-latest-503.zip','home'=>'/'],
+'moodle'=>['label'=>'Moodle','archive'=>'https://download.moodle.org/download.php/stable503/moodle-latest-503.zip','archive_fallbacks'=>['https://download.moodle.org/download.php/direct/stable503/moodle-latest-503.zip'],'home'=>'/'],
 'opencart'=>['label'=>'OpenCart','archive'=>'https://github.com/opencart/opencart/archive/refs/heads/master.zip','home'=>'/'],
 'phpbb'=>['label'=>'phpBB','archive'=>'https://download.phpbb.com/pub/release/3.3/3.3.20/phpBB-3.3.20.zip','home'=>'/'],
 'prestashop'=>['label'=>'PrestaShop','archive'=>'https://assets.prestashop3.com/dst/edition/corporate/9.2.2-1.0/prestashop_edition_classic_version_9.2.2-1.0.zip?source=rbarut33ak','home'=>'/'],
@@ -714,11 +714,27 @@ try {
         $githubSourceManifest = fetchGithubSourceManifest($selectedPlatform);
         progress('SOURCE', 100, count($githubSourceManifest) . ' kaynak dosyası listelendi; zorunlu dosyalar ve Git nesne kayıtları doğrulandı');
     } else {
-        $sourceCheck = checkArchiveSourceBeforeDownload($platform['archive']);
-        progress('SOURCE', 100, 'Gerçek GET bağlantısı doğrulandı; HTTP ' . $sourceCheck['http'] . ($sourceCheck['length'] > 0 ? ', bildirilen paket boyutu ' . $sourceCheck['length'] . ' bayt' : ', paket boyutu sunucu tarafından bildirilmedi'));
+        $archiveCandidates = array_merge([$platform['archive']], $platform['archive_fallbacks'] ?? []);
+        $sourceErrors = [];
+        $sourceCheck = null;
+        $workingArchive = '';
+        foreach ($archiveCandidates as $candidateUrl) {
+            try {
+                $sourceCheck = checkArchiveSourceBeforeDownload($candidateUrl);
+                $workingArchive = $candidateUrl;
+                break;
+            } catch (Throwable $candidateError) {
+                $sourceErrors[] = $candidateUrl . ' — ' . $candidateError->getMessage();
+            }
+        }
+        if ($workingArchive === '' || !is_array($sourceCheck)) {
+            throw new RuntimeException('Ana paket bağlantısı ve tanımlı alternatif bağlantıların hiçbiri doğrulanamadı. ' . implode(' | ', $sourceErrors));
+        }
+        $platform['archive'] = $workingArchive;
+        progress('SOURCE', 100, 'Çalışan paket bağlantısı doğrulandı; ' . $workingArchive . ' — HTTP ' . $sourceCheck['http'] . ($sourceCheck['length'] > 0 ? ', bildirilen paket boyutu ' . $sourceCheck['length'] . ' bayt' : ', paket boyutu sunucu tarafından bildirilmedi'));
     }
 } catch (Throwable $sourceError) {
-    respond('ERROR:0:Kaynak kontrolü başarısız; paket indirilmedi ve hedef dizine dokunulmadı. ' . $sourceError->getMessage(), 502);
+    respond('ERROR:0:Kaynak kontrolü başarısız; ana ve alternatif paket bağlantıları denendi, paket indirilmedi ve hedef dizine dokunulmadı. ' . $sourceError->getMessage(), 502);
 }
 if ($repairMode) {
 progress('DOWNLOAD', 0, 'GitHub deposundaki güncel dosya listesi alınıyor');
