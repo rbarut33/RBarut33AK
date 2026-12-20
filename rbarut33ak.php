@@ -578,7 +578,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       try{
         const data=new FormData(form);data.set("action","cleanup_preview");
         const response=await fetch(location.href,{method:"POST",body:data,cache:"no-store"});
-        const result=await response.json();
+        const raw=await response.text();let result;
+        try{result=JSON.parse(raw);}catch(parseError){throw new Error(raw.replace(/^ERROR:[^:]*:/,"").trim()||"Yayın dizini taranamadı.");}
         if(!response.ok||!result.ok)throw new Error(result.message||"Yayın dizini taranamadı.");
         cleanupList.innerHTML="";
         const items=result.items||[];
