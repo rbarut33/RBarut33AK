@@ -113,6 +113,8 @@ function checkArchiveSourceBeforeDownload(string $url): array {
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_MAXREDIRS => 5,
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+        CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
         CURLOPT_CONNECTTIMEOUT => 20,
         CURLOPT_TIMEOUT => 30,
         CURLOPT_USERAGENT => 'RBarut33AK/1.0',
@@ -134,6 +136,8 @@ function checkArchiveSourceBeforeDownload(string $url): array {
         CURLOPT_RETURNTRANSFER => false,
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_MAXREDIRS => 5,
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+        CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
         CURLOPT_CONNECTTIMEOUT => 20,
         CURLOPT_TIMEOUT => 45,
         CURLOPT_USERAGENT => 'RBarut33AK/1.0',
@@ -149,7 +153,13 @@ function checkArchiveSourceBeforeDownload(string $url): array {
     $getError = curl_error($get);
     $getErrno = curl_errno($get);
     $getLength = (int)curl_getinfo($get, CURLINFO_CONTENT_LENGTH_DOWNLOAD);
+    $effectiveUrl = (string)curl_getinfo($get, CURLINFO_EFFECTIVE_URL);
+    $primaryIp = (string)curl_getinfo($get, CURLINFO_PRIMARY_IP);
     curl_close($get);
+    if ($effectiveUrl !== '') validatePublicArchiveUrl($effectiveUrl);
+    if ($primaryIp !== '' && !filter_var($primaryIp, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+        throw new RuntimeException('Paket bağlantısı özel veya ayrılmış bir IP adresine yönlendirildi.');
+    }
 
     $length = $headLength > 0 ? $headLength : $getLength;
     if ($length > MAX_ARCHIVE_BYTES) {
@@ -564,6 +574,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       sourceUrlInput.disabled=locked;sourceFileInput.disabled=locked;
       document.getElementById("useUrlSource").disabled=locked;document.getElementById("useUploadSource").disabled=locked;
       removeSourceButton.hidden=!locked;
+      removeSourceButton.textContent=activePackageSource==="url"?"URL'yi kaldır":"Yüklenen dosyayı kaldır";
       if(locked)sourceStatus.textContent=activePackageSource==="url"?"Özel ZIP bağlantısı seçili. Diğer kaynaklar kilitlendi.":"Cihazdan yüklenen ZIP seçili. Diğer kaynaklar kilitlendi.";
       else sourceStatus.textContent="Henüz özel kaynak seçilmedi. Resmî kaynak kullanılacak.";
     }
