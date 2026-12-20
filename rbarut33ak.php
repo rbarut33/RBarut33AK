@@ -21,6 +21,62 @@ $PLATFORMS = [
 'wordpress'=>['label'=>'WordPress','archive'=>'https://wordpress.org/latest.zip','home'=>'/'],
 ];
 function platformConfig(): array { global $PLATFORMS; $key=(string)($_SESSION['selected_platform']??''); return $PLATFORMS[$key]??[]; }
+
+function githubSourceConfig(string $platform): ?array {
+    $sources = [
+        'drupal' => ['repository' => 'rbarut33/RBarut33-DropAll', 'branch' => 'package', 'required' => ['composer.json', 'web/core/install.php', 'web/core/lib/Drupal.php']],
+        'opencart' => ['repository' => 'opencart/opencart', 'branch' => 'master', 'prefix' => 'upload/', 'required' => ['system/framework.php', 'install/index.php', 'index.php']],
+        'processwire' => ['repository' => 'processwire/processwire', 'branch' => 'master', 'required' => ['wire/core/ProcessWire.php', 'install.php', 'index.php']],
+    ];
+    return $sources[$platform] ?? null;
+}
+
+function fetchGithubSourceManifest(string $platform): array {
+    $source = githubSourceConfig($platform);
+    if ($source === null) return [];
+    $url = 'https://api.github.com/repos/' . $source['repository'] . '/git/trees/' . rawurlencode($source['branch']) . '?recursive=1';
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS => 3,
+        CURLOPT_CONNECTTIMEOUT => 20,
+        CURLOPT_TIMEOUT => 90,
+        CURLOPT_FAILONERROR => true,
+        CURLOPT_USERAGENT => 'RBarut33AK/1.0',
+        CURLOPT_HTTPHEADER => ['Accept: application/vnd.github+json'],
+    ]);
+    $body = curl_exec($ch);
+    $error = curl_error($ch);
+    $http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    if (!is_string($body) || $http !== 200) {
+        throw new RuntimeException('Kaynak deposunun dosya listesi alınamadı. HTTP ' . $http . ($error !== '' ? ' — ' . $error : ''));
+    }
+    $data = json_decode($body, true);
+    unset($body);
+    if (!is_array($data) || !isset($data['tree']) || !is_array($data['tree']) || !empty($data['truncated'])) {
+        throw new RuntimeException('Kaynak deposunun dosya listesi eksik veya kesilmiş. İndirme güvenlik için başlatılmadı.');
+    }
+    $manifest = [];
+    foreach ($data['tree'] as $entry) {
+        if (!is_array($entry) || ($entry['type'] ?? '') !== 'blob') continue;
+        $path = (string)($entry['path'] ?? '');
+        $size = $entry['size'] ?? null;
+        $blob = (string)($entry['sha'] ?? '');
+        if ($path === '' || str_starts_with($path, '/') || str_contains($path, '\\\\') || str_contains($path, "\0") || in_array('..', explode('/', $path), true) || !is_int($size) || $size < 0 || !preg_match('/^[a-f0-9]{40}$/', $blob)) {
+            throw new RuntimeException('Kaynak deposunda geçersiz dosya kaydı bulundu: ' . $path);
+        }
+        $manifest[$path] = ['size' => $size, 'sha' => $blob];
+    }
+    if (!$manifest) throw new RuntimeException('Kaynak deposunda indirilebilir dosya bulunamadı.');
+    foreach ($source['required'] as $required) {
+        if (!isset($manifest[$required]) || $manifest[$required]['size'] <= 0) {
+            throw new RuntimeException('Kaynak deposu eksik veya bozuk görünüyor. Gerekli dosya bulunamadı: ' . $required . '. İndirme başlatılmadı.');
+        }
+    }
+    return $manifest;
+}
 function detectPartialInstallations(): array {
     $root = rtrim(TARGET_DIR, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
     $markers = [
@@ -550,6 +606,17 @@ if (PHP_VERSION_ID < 80300) respond('ERROR:0:Bu kurulum aracı için PHP 8.3 vey
 if (!extension_loaded('curl')) respond('ERROR:0:Sunucuda PHP cURL uzantısı etkin değil.', 500);
 if (!function_exists('json_decode')) respond('ERROR:0:Sunucuda JSON desteği etkin değil.', 500);
 if (!is_writable(TARGET_DIR)) respond('ERROR:0:Kurulum dizinine yazma izni yok.', 500);
+$githubSourceManifest = [];
+$githubSource = githubSourceConfig($selectedPlatform);
+if ($githubSource !== null) {
+    progress('VERIFY', 0, 'İndirme başlamadan önce ' . $platform['label'] . ' kaynak deposunun dosya listesi ve zorunlu dosyaları kontrol ediliyor');
+    try {
+        $githubSourceManifest = fetchGithubSourceManifest($selectedPlatform);
+    } catch (Throwable $sourceError) {
+        respond('ERROR:0:Kaynak kontrolü başarısız; hiçbir paket indirilmedi. ' . $sourceError->getMessage(), 502);
+    }
+    progress('VERIFY', 100, count($githubSourceManifest) . ' kaynak dosyası listelendi; zorunlu dosyalar mevcut ve kaynak kontrolü başarılı');
+}
 if ($repairMode) {
 progress('DOWNLOAD', 0, 'GitHub deposundaki güncel dosya listesi alınıyor');
 
@@ -777,6 +844,24 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
             }
         }
     }
+    if ($githubSourceManifest) {
+        $archivePrefix = $stripArchiveRoot && count($topLevel) === 1 ? (string)array_key_first($topLevel) . '/' : '';
+        $sourcePrefix = (string)($githubSource['prefix'] ?? '');
+        foreach ($githubSourceManifest as $sourcePath => $sourceInfo) {
+            $archivePath = $archivePrefix . $sourcePrefix . $sourcePath;
+            $entryIndex = $zip->locateName($archivePath);
+            if ($entryIndex === false) {
+                $zip->close();
+                failInstall('İndirilen paket kaynak deposundaki dosyaların tamamını içermiyor. Eksik dosya: ' . $sourcePath, $archive);
+            }
+            $archiveStat = $zip->statIndex($entryIndex);
+            if (!is_array($archiveStat) || (int)($archiveStat['size'] ?? -1) !== (int)$sourceInfo['size']) {
+                $zip->close();
+                failInstall('Kaynak deposu ile indirilen paket arasında dosya boyutu uyuşmazlığı var: ' . $sourcePath, $archive);
+            }
+        }
+        progress('VERIFY', 100, count($githubSourceManifest) . ' kaynak dosyasının tamamı indirilen pakette bulundu ve boyutları eşleşti');
+    }
     $lastExtractPct = -1;
     $addedFiles = 0;
     $skippedExisting = 0;
@@ -939,6 +1024,28 @@ $requiredByPlatform=[
 'wordpress'=>['.rbarut33-new-index.php','wp-load.php','wp-settings.php','wp-admin/index.php','wp-includes/version.php'],
 ];
 $required=$requiredByPlatform[$selectedPlatform];
+if ($githubSourceManifest) {
+    $sourcePrefix = (string)($githubSource['prefix'] ?? '');
+    $sourceCount = count($githubSourceManifest);
+    $sourceIndex = 0;
+    foreach ($githubSourceManifest as $sourcePath => $sourceInfo) {
+        $relative = $sourcePrefix !== '' ? substr($sourcePath, strlen($sourcePrefix)) : $sourcePath;
+        if ($relative === $sourcePath && $sourcePrefix !== '') $relative = $sourcePath;
+        if ($relative === 'index.php' && $selectedPlatform !== 'drupal') $relative = '.rbarut33-new-index.php';
+        if ($selectedPlatform === 'drupal' && $relative === 'index.php') continue;
+        $fullPath = TARGET_DIR . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
+        clearstatcache(true, $fullPath);
+        if (!is_file($fullPath) || (int)filesize($fullPath) !== (int)$sourceInfo['size']) {
+            failInstall('Kaynak deposundaki dosya hedefe eksiksiz aktarılmadı: ' . $sourcePath);
+        }
+        $actualBlob = sha1('blob ' . filesize($fullPath) . "\0" . file_get_contents($fullPath));
+        if (!hash_equals((string)$sourceInfo['sha'], $actualBlob)) {
+            failInstall('Aktarılan dosyanın içeriği kaynak depoyla eşleşmiyor: ' . $sourcePath);
+        }
+        $sourceIndex++;
+        progress('VERIFY', (int)floor(($sourceIndex / max(1, $sourceCount)) * 100), $sourceIndex . ' / ' . $sourceCount . ' kaynak dosyası içerik ve boyut bakımından doğrulandı');
+    }
+}
 foreach ($required as $index => $file) {
     clearstatcache(true);
     $fullPath = TARGET_DIR . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $file);
