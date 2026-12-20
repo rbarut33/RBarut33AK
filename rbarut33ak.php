@@ -435,6 +435,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     .mode-choice button{min-height:48px;margin:0}
     .mode-card{border:1px solid #e8c98a;border-radius:12px;background:#fffaf0;padding:16px;margin:12px 0}
     .mode-card p{margin-bottom:0;color:#51483f}
+    .cleanup-inventory{max-height:45vh;overflow:auto;padding:0 0 0 22px;margin:10px 0;overflow-wrap:anywhere;font:12px/1.45 Arial,sans-serif}
+    .cleanup-inventory li{padding:3px 0;border-bottom:1px solid #eee4d2}
+    .cleanup-inventory .directory{font-weight:700;color:#800020}
+    .cleanup-inventory .file{color:#29231f}
+    .cleanup-inventory .link{color:#8b1e1e}
+    .cleanup-inventory-empty{color:#006400;font-weight:700}
     .source-toolbar{position:relative;display:flex;align-items:center;gap:8px;width:100%;margin:0 0 12px;padding:9px;border:1px solid #e8c98a;border-radius:10px;background:#fffaf0;flex-wrap:wrap}
     .source-toolbar input[type=url]{flex:1;min-width:0;width:auto;margin:0;min-height:44px;padding:9px 11px;font:14px Arial,sans-serif}
     .source-upload-trigger,.source-help-trigger{display:grid;place-items:center;flex:none;width:44px;height:44px;min-height:44px;margin:0;padding:9px;border-radius:8px}
@@ -508,7 +514,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     
     echo '<div class="panel" id="recoveryPanel" hidden><b>Mevcut site için sahiplik doğrulaması</b><p>Hosting dosya yöneticisinde proje ana dizinindeki <code>rbarut33-recovery.php</code> dosyasına tanımladığınız kurtarma kodunu girin.</p><label for="recovery_code">Site sahibinin kurtarma kodu</label><input id="recovery_code" name="recovery_code" type="password" autocomplete="off" placeholder="Kurtarma kodu"></div>';
     echo '<div id="drupalKeyPanel" class="panel" hidden><b>Drupal kurulum erişim anahtarı</b><p>Bu doğrulama yalnızca RBarut33 Drupal paketine aittir. Anahtarı kopyalayıp doğrulama alanına yapıştırın.</p><label for="generated_key">Drupal erişim anahtarı</label><div class="key-row"><input class="key-field" id="generated_key" type="text" value="" readonly><button type="button" id="copyKey" class="green">Kopyala</button></div><label for="verify_key">Anahtarı doğrulayın</label><div class="key-row"><input id="verify_key" type="text" autocomplete="off" spellcheck="false" placeholder="Kopyaladığınız anahtarı buraya yapıştırın"><button type="button" id="pasteKey" class="secondary">Yapıştır</button></div><p id="keyVerifyMessage" role="status">Drupal erişim anahtarı henüz doğrulanmadı.</p></div>';
-    echo '<div class="panel" id="packageSourcePanel"><b>Kurulum paketi kaynağı</b><p>Resmî paket kaynağı varsayılan olarak kullanılır. İlk aşamadaki yükleme simgesinden cihazınızdaki ZIP dosyasını seçebilir veya yanındaki alana doğrudan ZIP bağlantısını yapıştırabilirsiniz. Özel kaynaklardan yalnızca biri etkin olabilir; seçili kaynak kaldırılana kadar diğer kaynak kilitli kalır.</p></div>';
     echo '<div class="panel"><b>Kurulum</b><p>İndirmeden önce paket kaynağı kontrol edilir. İndirilen arşivin bütün dosyaları aktarım başlamadan doğrulanır; aktarım sonunda temel kurulum dosyaları yeniden kontrol edilir.</p>';
     echo '<p><strong>Yükleyici korunur.</strong> Kurulum tamamlandığında da rbarut33ak.php aynı konumda kalır; kaldırma işlemi sırasında da silinmez.</p></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="1">Geri</button><button type="button" class="next" data-next="3">Kuruluma geç</button></div></section>';
@@ -519,6 +524,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<div class="actions"><button type="button" class="secondary back" data-back="2" id="backToOptions">Geri</button><button id="start" type="submit">Kurulumu başlat</button></div><div class="log-head"><b>İşlem kayıtları</b><button type="button" id="copyLogs" class="secondary">Hata kayıtlarını kopyala</button></div><pre id="log">Kurulum başlatılmaya hazır.</pre></section>';
     echo '<section class="step" data-step="5"><input type="hidden" name="confirm_remove" value="yes"><div class="step-count">KALDIRMA İŞLEMİ</div><div class="mode-card"><h3><span id="removeConfirmPlatform">Kurulu platform</span> kaldırılsın mı?</h3><p>Bu işlem, bu kurulum aracının bulunduğu yayın dizinindeki kurulum dosyalarını ve klasörlerini kaldırır. İşlem geri alınamaz.</p></div><div class="progress-summary" id="removeProgress" hidden><strong id="removeProgressTitle">Temizleniyor... %0</strong><span id="removeProgressDetail">Silme işlemi bekleniyor.</span><div class="track"><div class="fill" id="removeProgressBar"></div></div></div><div class="actions"><button type="button" class="secondary" id="backFromRemove">Geri</button><button type="button" class="danger" id="confirmRemove">Kaldırmayı başlat</button></div><pre id="removeLog" hidden></pre></section>';
     echo '<section class="step" data-step="6"><div class="success-mark">✓</div><h3 style="color:#006400">Kaldırma işlemi tamamlandı.</h3><p>Yeni bir platform yüklemek için devam edebilirsiniz.</p><div class="actions"><button type="button" class="secondary back" data-back="1">Geri</button><button type="button" id="selectNewPlatform">Yeni platform seç</button></div></section>';
+    echo '<section class="step" data-step="7"><div class="step-count">TEMİZLEME ALANI</div><h3>Yayın dizini içeriği</h3><p>Bu bölüm, kurulum aracının bulunduğu yayın dizinindeki dosya ve klasörleri tarar. Listede görünen bütün içerik, yalnızca <code>rbarut33ak.php</code> kurulum aracı korunarak kaldırılacaktır.</p><div class="panel"><strong id="cleanupInventorySummary">Dosya ve klasörler taranıyor...</strong><ul id="cleanupInventoryList" class="cleanup-inventory"><li>Sunucu yanıtı bekleniyor.</li></ul><p id="cleanupInventoryStatus" role="status"></p></div><div id="cleanupProgressPanel" class="progress-summary" hidden><strong id="cleanupProgressTitle">Temizleme başlatılıyor...</strong><span id="cleanupProgressDetail">Dosyalar kaldırılıyor.</span></div><div class="actions" id="cleanupActions"><button type="button" class="secondary" id="backFromCleanup">Geri</button><button type="button" class="danger" id="openCleanupConfirm" disabled>Temizliği başlat</button></div><div id="cleanupDonePanel" hidden><p style="color:#006400;font-weight:700">Temizleme işlemi tamamlandı. Kurulum aracı korundu.</p><div class="actions"><button type="button" id="reloadAfterCleanup">Sayfayı yenile</button></div></div></section>';
+    echo '<div id="cleanupConfirmModal" class="modal-backdrop" hidden><div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="cleanupConfirmTitle"><b id="cleanupConfirmTitle">Tüm site dosyaları kaldırılsın mı?</b><p>Bu işlem yayın dizinindeki listelenen bütün dosya ve klasörleri kalıcı olarak siler. Yalnızca rbarut33ak.php kurulum aracı korunur. İşlem geri alınamaz. Devam etmek istediğinizi onaylayın.</p><div class="actions"><button type="button" class="secondary" id="cancelCleanupConfirm">Vazgeç</button><button type="button" class="danger" id="confirmCleanupStart">Evet, temizle</button></div></div></div>';
     echo '<section class="step" data-step="4"><div class="step-count">AŞAMA 4 / 4</div><h3 style="color:#006400">Tebrikler, <span id="installedPlatformName">Drupal</span> kuruldu!</h3><p><strong id="installedPlatformSummary">Drupal</strong> platformunun tam kurulum paketi yayın dizinine aktarıldı. Kurulumu tamamlamak için platformun kendi kurulum sihirbazını açın.</p><p class="step-help">Yükleyici dosyası rbarut33ak.php korundu.</p><div class="actions"><button type="button" class="secondary back" data-back="3">Geri</button><button type="button" id="goSite">Kurulum sihirbazını aç</button></div><p class="step-help">Kurulum sihirbazı açılmazsa işlem kayıtlarını kontrol edin.</p></section>';
     echo '</form>';
     echo '<script>
@@ -564,21 +571,51 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     });
     const legacyRemoveButton=document.getElementById("chooseRemove");if(legacyRemoveButton)legacyRemoveButton.remove();
     const cleanupButton=document.getElementById("cleanupButton");
-    if(cleanupButton)cleanupButton.addEventListener("click",async()=>{
-      const originalText=cleanupButton.textContent;
-      cleanupButton.disabled=true;cleanupButton.textContent="Temizleniyor...";
+    const cleanupList=document.getElementById("cleanupInventoryList"),cleanupSummary=document.getElementById("cleanupInventorySummary"),cleanupStatus=document.getElementById("cleanupInventoryStatus");
+    const cleanupConfirmModal=document.getElementById("cleanupConfirmModal"),cleanupStartButton=document.getElementById("openCleanupConfirm"),cleanupConfirmStart=document.getElementById("confirmCleanupStart");
+    async function loadCleanupInventory(){
+      cleanupList.innerHTML="<li>Yayın dizini taranıyor...</li>";cleanupSummary.textContent="Dosya ve klasörler taranıyor...";cleanupStatus.textContent="";cleanupStartButton.disabled=true;
       try{
-        const data=new FormData(form);data.set("action","cleanup");
+        const data=new FormData(form);data.set("action","cleanup_preview");
+        const response=await fetch(location.href,{method:"POST",body:data,cache:"no-store"});
+        const result=await response.json();
+        if(!response.ok||!result.ok)throw new Error(result.message||"Yayın dizini taranamadı.");
+        cleanupList.innerHTML="";
+        const items=result.items||[];
+        if(!items.length){const li=document.createElement("li");li.className="cleanup-inventory-empty";li.textContent="Kurulum aracı dışında kaldırılacak dosya veya klasör bulunamadı.";cleanupList.appendChild(li);}
+        items.forEach(item=>{const li=document.createElement("li");li.className=item.type==="directory"?"directory":item.type==="link"?"link":"file";const kind=item.type==="directory"?"Klasör":item.type==="link"?"Bağlantı":"Dosya";li.textContent=kind+" · "+item.path+(item.type==="file"?" · "+Number(item.size||0).toLocaleString("tr-TR")+" bayt":"");cleanupList.appendChild(li);});
+        const files=items.filter(x=>x.type==="file"||x.type==="link").length,dirs=items.filter(x=>x.type==="directory").length;
+        cleanupSummary.textContent=items.length+" öğe bulundu · "+files+" dosya/bağlantı · "+dirs+" klasör. rbarut33ak.php korunacak.";
+        cleanupStartButton.disabled=items.length===0;
+      }catch(error){cleanupList.innerHTML="";const li=document.createElement("li");li.textContent=error.message;cleanupList.appendChild(li);cleanupSummary.textContent="Tarama başarısız.";cleanupStatus.textContent="Temizleme başlatılamadı.";}
+    }
+    if(cleanupButton)cleanupButton.addEventListener("click",()=>{showStep(7);loadCleanupInventory();});
+    document.getElementById("backFromCleanup").addEventListener("click",()=>showStep(1));
+    cleanupStartButton.addEventListener("click",()=>{cleanupConfirmModal.hidden=false;});
+    document.getElementById("cancelCleanupConfirm").addEventListener("click",()=>{cleanupConfirmModal.hidden=true;});
+    cleanupConfirmStart.addEventListener("click",async()=>{
+      cleanupConfirmStart.disabled=true;cleanupConfirmStart.textContent="Temizleniyor...";
+      const progressPanel=document.getElementById("cleanupProgressPanel");progressPanel.hidden=false;
+      document.getElementById("cleanupProgressTitle").textContent="Temizleme işlemi yürütülüyor...";
+      document.getElementById("cleanupProgressDetail").textContent="Yayın dizinindeki dosya ve klasörler kaldırılıyor; kurulum aracı korunuyor.";
+      try{
+        const data=new FormData(form);data.set("action","cleanup_execute");data.set("confirm_cleanup","yes");
         const response=await fetch(location.href,{method:"POST",body:data,cache:"no-store"});
         const result=(await response.text()).trim();
-        if(!response.ok||!result.startsWith("SUCCESS:"))throw new Error(result.replace(/^ERROR:[^:]*:/,"")||"Geçici dosyalar temizlenemedi.");
-        const status=document.getElementById("preflightStatus");status.hidden=false;status.style.color="#006400";status.textContent=result.replace(/^SUCCESS:[^:]*:/,"");
-        cleanupButton.textContent="Temizlendi";
+        if(!response.ok||!result.startsWith("SUCCESS:"))throw new Error(result.replace(/^ERROR:[^:]*:/,"")||"Temizleme tamamlanamadı.");
+        document.getElementById("cleanupProgressTitle").textContent="Temizleme tamamlandı · %100";
+        document.getElementById("cleanupProgressDetail").textContent=result.replace(/^SUCCESS:[^:]*:/,"");
+        cleanupList.innerHTML="";cleanupSummary.textContent="Yayın dizini temizlendi. Yalnızca rbarut33ak.php korundu.";
+        document.getElementById("cleanupActions").hidden=true;document.getElementById("cleanupDonePanel").hidden=false;
+        cleanupConfirmModal.hidden=true;
       }catch(error){
-        const status=document.getElementById("preflightStatus");status.hidden=false;status.style.color="#8b1e1e";status.textContent=error.message;
-        cleanupButton.textContent=originalText;
-      }finally{cleanupButton.disabled=false;}
+        document.getElementById("cleanupProgressTitle").textContent="Temizleme tamamlanamadı";
+        document.getElementById("cleanupProgressDetail").textContent=error.message;
+        cleanupConfirmStart.disabled=false;cleanupConfirmStart.textContent="Yeniden dene";
+        cleanupConfirmModal.hidden=true;
+      }
     });
+    document.getElementById("reloadAfterCleanup").addEventListener("click",()=>window.location.reload());
     const sourceUrlInput=document.getElementById("packageSourceUrl"),sourceFileInput=document.getElementById("packageSourceFile");
     const sourceStatus=document.getElementById("packageSourceStatus"),removeSourceButton=document.getElementById("removePackageSource");
     const choosePackageFile=document.getElementById("choosePackageFile"),sourceHelpButton=document.getElementById("packageSourceHelpButton"),sourceHelp=document.getElementById("packageSourceHelp");
@@ -717,28 +754,75 @@ if (($_POST['action'] ?? '') === 'preflight') {
     exit;
 }
 
-if (($_POST['action'] ?? '') === 'cleanup') {
-    $cleanupCsrf = (string)($_POST['csrf'] ?? '');
-    if (empty($_SESSION['install_csrf']) || !hash_equals($_SESSION['install_csrf'], $cleanupCsrf)) {
-        respond('ERROR:0:Oturum doğrulanamadı. Sayfayı yenileyip tekrar deneyin.', 403);
+if (($_POST['action'] ?? '') === 'cleanup_preview') {
+    $cleanupCsrf=(string)($_POST['csrf']??'');
+    if(empty($_SESSION['install_csrf'])||!hash_equals($_SESSION['install_csrf'],$cleanupCsrf))respond('ERROR:0:Oturum doğrulanamadı. Sayfayı yenileyip tekrar deneyin.',403);
+    $root=realpath(TARGET_DIR);
+    $documentRoot=realpath((string)($_SERVER['DOCUMENT_ROOT']??''));
+    if($root===false||$documentRoot===false||rtrim($root,DIRECTORY_SEPARATOR)!==rtrim($documentRoot,DIRECTORY_SEPARATOR))respond('ERROR:0:Güvenlik doğrulaması başarısız. Yalnızca yayın dizini taranabilir.',403);
+    $installerPath=realpath(__FILE__);
+    $items=[];
+    $walk=static function(string $path,string $relative) use (&$walk,&$items,$installerPath): void {
+        $real=realpath($path);
+        if($installerPath!==false&&$real===$installerPath)return;
+        if(is_dir($path)&&!is_link($path)){
+            $items[]=['path'=>$relative,'type'=>'directory','size'=>0];
+            foreach(scandir($path)?:[] as $child){
+                if($child==='.'||$child==='..')continue;
+                $walk($path.DIRECTORY_SEPARATOR.$child,$relative.'/'.$child);
+            }
+            return;
+        }
+        $items[]=['path'=>$relative,'type'=>is_link($path)?'link':'file','size'=>is_file($path)?(int)filesize($path):0];
+    };
+    foreach(scandir(TARGET_DIR)?:[] as $item){
+        if($item==='.'||$item==='..')continue;
+        $path=TARGET_DIR.DIRECTORY_SEPARATOR.$item;
+        if($installerPath!==false&&realpath($path)===$installerPath)continue;
+        $walk($path,$item);
     }
-    $tempDirectory = realpath(sys_get_temp_dir());
-    if ($tempDirectory === false || !is_dir($tempDirectory) || !is_writable($tempDirectory)) {
-        respond('ERROR:0:Geçici dosya dizinine erişilemiyor.', 500);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['ok'=>true,'items'=>$items,'count'=>count($items),'installer'=>'rbarut33ak.php'],JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
+if (($_POST['action'] ?? '') === 'cleanup_execute') {
+    $cleanupCsrf=(string)($_POST['csrf']??'');
+    if(empty($_SESSION['install_csrf'])||!hash_equals($_SESSION['install_csrf'],$cleanupCsrf))respond('ERROR:0:Oturum doğrulanamadı. Sayfayı yenileyip tekrar deneyin.',403);
+    if(($_POST['confirm_cleanup']??'')!=='yes')respond('ERROR:0:Temizleme işlemi onaylanmadı.',400);
+    $root=realpath(TARGET_DIR);
+    $documentRoot=realpath((string)($_SERVER['DOCUMENT_ROOT']??''));
+    if($root===false||$documentRoot===false||rtrim($root,DIRECTORY_SEPARATOR)!==rtrim($documentRoot,DIRECTORY_SEPARATOR))respond('ERROR:0:Güvenlik doğrulaması başarısız. Yalnızca yayın dizini temizlenebilir.',403);
+    if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
+    $installerPath=realpath(__FILE__);
+    $items=[];
+    $collect=static function(string $path) use (&$collect,&$items,$installerPath): void {
+        $real=realpath($path);
+        if($installerPath!==false&&$real===$installerPath)return;
+        if(is_dir($path)&&!is_link($path)){
+            foreach(scandir($path)?:[] as $child){
+                if($child==='.'||$child==='..')continue;
+                $collect($path.DIRECTORY_SEPARATOR.$child);
+            }
+        }
+        $items[]=$path;
+    };
+    foreach(scandir(TARGET_DIR)?:[] as $item){
+        if($item==='.'||$item==='..')continue;
+        $path=TARGET_DIR.DIRECTORY_SEPARATOR.$item;
+        if($installerPath!==false&&realpath($path)===$installerPath)continue;
+        $collect($path);
     }
-    $removed = 0;
-    $failed = 0;
-    foreach (scandir($tempDirectory) ?: [] as $tempName) {
-        if ($tempName === '.' || $tempName === '..') continue;
-        $isInstallerArchive = preg_match('/^rbarut33-(?:drupal|grav|joomla|moodle|opencart|phpbb|prestashop|processwire|wordpress)-[a-f0-9]{16}\\.zip$/i', $tempName) === 1;
-        $isInstallerTemp = str_starts_with($tempName, 'rbarut33-missing-');
-        if (!$isInstallerArchive && !$isInstallerTemp) continue;
-        $tempPath = $tempDirectory . DIRECTORY_SEPARATOR . $tempName;
-        if (is_link($tempPath) || !is_file($tempPath)) continue;
-        if (@unlink($tempPath)) $removed++; else $failed++;
+    $removed=0;$failed=[];
+    foreach($items as $path){
+        $real=realpath($path);
+        if($installerPath!==false&&$real===$installerPath)continue;
+        $ok=(is_dir($path)&&!is_link($path))?@rmdir($path):@unlink($path);
+        if(!$ok&&(file_exists($path)||is_link($path)))$failed[]=str_replace(TARGET_DIR.DIRECTORY_SEPARATOR,'',$path);
+        else $removed++;
     }
-    if ($failed > 0) respond('ERROR:0:' . $failed . ' geçici dosya temizlenemedi. Temizlenen: ' . $removed, 500);
-    respond('SUCCESS:100:Kurulum aracına ait ' . $removed . ' geçici dosya temizlendi. Site dosyalarına dokunulmadı.');
+    if($failed)respond('ERROR:0:'.$removed.' öğe kaldırıldı; '.count($failed).' öğe kaldırılamadı. İlk sorunlu öğe: '.$failed[0],500);
+    respond('SUCCESS:100:'.$removed.' dosya ve klasör öğesi kaldırıldı. Yalnızca rbarut33ak.php kurulum aracı korundu.');
 }
 
 if (($_POST['action'] ?? '') === 'set_package_source') {
