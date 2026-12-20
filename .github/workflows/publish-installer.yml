@@ -32,3 +32,5 @@ jobs:
         run: |
           gh release view v1 >/dev/null
           gh release upload v1 rbarut33ak.php#rbarut33ak.php --clobber
+
+# Release asset is refreshed from the current main-branch installer before repository cleanup.
