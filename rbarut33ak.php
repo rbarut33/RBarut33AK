@@ -15,7 +15,7 @@ $PLATFORMS = [
 'moodle'=>['label'=>'Moodle','archive'=>'https://download.moodle.org/download.php/direct/stable503/moodle-latest-503.zip','home'=>'admin/index.php'],
 'opencart'=>['label'=>'OpenCart','archive'=>'https://github.com/opencart/opencart/archive/refs/heads/master.zip','home'=>'install/index.php'],
 'phpbb'=>['label'=>'phpBB','archive'=>'https://download.phpbb.com/pub/release/3.3/3.3.20/phpBB-3.3.20.zip','home'=>'install/app.php'],
-'prestashop'=>['label'=>'PrestaShop','archive'=>'https://github.com/PrestaShop/PrestaShop/releases/latest/download/prestashop.zip','home'=>'install/index.php'],
+'prestashop'=>['label'=>'PrestaShop','archive'=>'https://assets.prestashop3.com/dst/edition/corporate/9.2.2-1.0/prestashop_edition_classic_version_9.2.2-1.0.zip?source=rbarut33ak','home'=>'install/index.php'],
 'processwire'=>['label'=>'ProcessWire','archive'=>'https://github.com/processwire/processwire/archive/refs/heads/master.zip','home'=>'install.php'],
 'wordpress'=>['label'=>'WordPress','archive'=>'https://wordpress.org/latest.zip','home'=>'wp-admin/install.php'],
 ];
@@ -269,9 +269,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     function applyInstalledState(names){const installedMap={"DropAll":"dropall","Grav":"grav","Joomla":"joomla","Moodle":"moodle","OpenCart":"opencart","phpBB":"phpbb","PrestaShop":"prestashop","WordPress":"wordpress","ProcessWire":"processwire"};const installedKey=names&&names.length?installedMap[names[0]]||"":"";const warning=document.getElementById("platformWarning"),next=document.getElementById("preflightNext");warning.hidden=!(names&&names.length);document.querySelectorAll(".platform-choice").forEach(b=>{const isInstalled=b.dataset.platform===installedKey;const otherInstalled=!!installedKey&&!isInstalled;b.classList.toggle("is-disabled",otherInstalled);b.setAttribute("aria-disabled",otherInstalled?"true":"false");b.tabIndex=otherInstalled?-1:0;let old=b.querySelector(".remove-platform");if(old)old.remove();if(isInstalled){const rm=document.createElement("button");rm.type="button";rm.className="remove-platform";rm.textContent="Kaldır";rm.addEventListener("click",e=>{e.stopPropagation();showStep(5);});b.appendChild(rm);}});next.disabled=!!(names&&names.length);}
     applyInstalledState(initialInstalled);
     function paintPlatform(){document.querySelectorAll(".platform-choice").forEach(b=>{const on=!!selectedPlatform&&b.dataset.platform===selectedPlatform;b.classList.toggle("selected",on);b.textContent=(on?"✓ ":"○ ")+platformNames[b.dataset.platform];});["selectedPlatformStep2","selectedPlatformStep3","installedPlatformName","installedPlatformSummary"].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=platformNames[selectedPlatform]||"Henüz seçilmedi";});}
-    document.querySelectorAll(".platform-choice").forEach(b=>{const choose=()=>{if(b.classList.contains("is-disabled"))return;const next=b.dataset.platform;if(next===selectedPlatform)return;if(!selectedPlatform){selectedPlatform=next;platformField.value=next;paintPlatform();document.getElementById("runPreflight").click();return;}pendingPlatform=next;document.getElementById("platformConfirmText").textContent=platformNames[next]+" seçeneğine geçilecek. Önceki seçim değiştirilecek.";platformModal.hidden=false;};b.addEventListener("click",choose);b.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose();}});});
+    document.querySelectorAll(".platform-choice").forEach(b=>{const choose=()=>{if(b.classList.contains("is-disabled"))return;const next=b.dataset.platform;if(next===selectedPlatform)return;if(!selectedPlatform){selectedPlatform=next;platformField.value=next;paintPlatform();document.getElementById("runPreflight").hidden=false;document.getElementById("preflightChecks").hidden=false;document.getElementById("preflightStatus").hidden=false;document.getElementById("runPreflight").click();return;}pendingPlatform=next;document.getElementById("platformConfirmText").textContent=platformNames[next]+" seçeneğine geçilecek. Önceki seçim değiştirilecek.";platformModal.hidden=false;};b.addEventListener("click",choose);b.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose();}});});
     document.getElementById("cancelPlatformChange").addEventListener("click",()=>{pendingPlatform="";platformModal.hidden=true;paintPlatform();});
-    document.getElementById("confirmPlatformChange").addEventListener("click",()=>{if(pendingPlatform){selectedPlatform=pendingPlatform;platformField.value=selectedPlatform;paintPlatform();}pendingPlatform="";platformModal.hidden=true;document.getElementById("preflightChecks").innerHTML="<li>Yeni seçim için kontrol başlatılmaya hazır.</li>";document.getElementById("preflightStatus").textContent="";document.getElementById("preflightNext").disabled=true;});
+    document.getElementById("confirmPlatformChange").addEventListener("click",()=>{if(pendingPlatform){selectedPlatform=pendingPlatform;platformField.value=selectedPlatform;paintPlatform();}pendingPlatform="";platformModal.hidden=true;document.getElementById("preflightChecks").innerHTML="<li>Yeni seçim için kontrol başlatılmaya hazır.</li>";document.getElementById("preflightStatus").textContent="";document.getElementById("preflightNext").disabled=true;document.getElementById("runPreflight").hidden=false;document.getElementById("preflightChecks").hidden=false;document.getElementById("preflightStatus").hidden=false;document.getElementById("runPreflight").click();});
     paintPlatform();
     document.getElementById("chooseInstall").addEventListener("click",()=>{if(initialInstalled.length){applyInstalledState(initialInstalled);showStep(1);}else{showStep(1);document.getElementById("preflightStatus").textContent="Devam etmek için önce bir platform seçin.";}});
     document.getElementById("selectNewPlatform").addEventListener("click",()=>window.location.reload());
@@ -784,6 +784,40 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
     }
     $zip->close();
     @unlink($archive);
+    if ($selectedPlatform === 'prestashop') {
+        $outerIndex=TARGET_DIR.DIRECTORY_SEPARATOR.'.rbarut33-new-index.php';
+        if (is_file($outerIndex)) @unlink($outerIndex);
+        $innerArchive=TARGET_DIR.DIRECTORY_SEPARATOR.'prestashop.zip';
+        if (!is_file($innerArchive)) failInstall('PrestaShop paketinin içindeki prestashop.zip bulunamadı.');
+        $inner=new ZipArchive();
+        if ($inner->open($innerArchive)!==true) failInstall('PrestaShop iç kurulum arşivi açılamadı.');
+        $innerCount=$inner->numFiles;
+        $innerTop=[];$innerRootFiles=0;
+        for($j=0;$j<$innerCount;$j++){ $n=$inner->getNameIndex($j); if(!is_string($n)||$n==='')continue; $p=explode('/',str_replace('\\','/',$n)); if(count($p)===1)$innerRootFiles++;else $innerTop[$p[0]]=true; }
+        $innerStrip=($innerRootFiles===0 && count($innerTop)===1);
+        for($j=0;$j<$innerCount;$j++){
+            $n=$inner->getNameIndex($j);
+            if(!is_string($n)||$n===''||str_contains($n,"\0")){$inner->close();failInstall('PrestaShop arşivinde geçersiz yol bulundu.');}
+            $n=str_replace('\\','/',$n);
+            if(str_starts_with($n,'/')||preg_match('/^[A-Za-z]:/',$n)){$inner->close();failInstall('PrestaShop arşivinde mutlak yol bulundu.');}
+            $parts=explode('/',$n);
+            if(in_array('..',$parts,true)){$inner->close();failInstall('PrestaShop arşivinde güvenli olmayan yol bulundu.');}
+            if($innerStrip){if(count($parts)<2)continue;array_shift($parts);}
+            $rel=implode('/',$parts);if($rel==='')continue;
+            $dest=TARGET_DIR.DIRECTORY_SEPARATOR.str_replace('/',DIRECTORY_SEPARATOR,$rel);
+            if(str_ends_with($n,'/')){if(!is_dir($dest)&&!@mkdir($dest,0755,true)){$inner->close();failInstall('PrestaShop klasörü oluşturulamadı: '.$rel);}continue;}
+            if($rel==='index.php')$dest=TARGET_DIR.DIRECTORY_SEPARATOR.'.rbarut33-new-index.php';
+            if(is_link($dest)){$inner->close();failInstall('PrestaShop hedefinde sembolik bağlantı bulundu: '.$rel);}
+            if(file_exists($dest))continue;
+            $parent=dirname($dest);if(!is_dir($parent)&&!@mkdir($parent,0755,true)){$inner->close();failInstall('PrestaShop üst klasörü oluşturulamadı: '.$rel);}
+            $in=$inner->getStream($n);$out=@fopen($dest,'xb');
+            if(!$in||!$out){if(is_resource($in))fclose($in);if(is_resource($out))fclose($out);$inner->close();failInstall('PrestaShop dosyası çıkarılamadı: '.$rel);}
+            $copied=stream_copy_to_stream($in,$out);fclose($in);fclose($out);
+            if($copied===false){$inner->close();failInstall('PrestaShop dosyası yazılamadı: '.$rel);}
+        }
+        $inner->close();@unlink($innerArchive);
+        foreach(['Install_PrestaShop.html','PrestaShop_Marketplace_Modules_Themes_Support.html'] as $extra){$p=TARGET_DIR.DIRECTORY_SEPARATOR.$extra;if(is_file($p))@unlink($p);}
+    }
     if ($selectedPlatform === 'opencart') {
         foreach (['config-dist.php'=>'config.php','admin/config-dist.php'=>'admin/config.php'] as $from=>$to) {
             $fromPath=TARGET_DIR.DIRECTORY_SEPARATOR.str_replace('/',DIRECTORY_SEPARATOR,$from);
