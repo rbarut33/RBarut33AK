@@ -21,6 +21,30 @@ $PLATFORMS = [
 'wordpress'=>['label'=>'WordPress','archive'=>'https://wordpress.org/latest.zip','home'=>'/'],
 ];
 function platformConfig(): array { global $PLATFORMS; $key=(string)($_SESSION['selected_platform']??''); return $PLATFORMS[$key]??[]; }
+function detectPartialInstallations(): array {
+    $root = rtrim(TARGET_DIR, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+    $markers = [
+        'Drupal' => ['composer.json','web/core/install.php','web/core/lib/Drupal.php'],
+        'WordPress' => ['wp-load.php','wp-settings.php','wp-includes/version.php'],
+        'Joomla' => ['administrator/index.php','includes/defines.php','installation/index.php'],
+        'ProcessWire' => ['.rbarut33-new-index.php','wire/core/ProcessWire.php','install.php'],
+        'Grav' => ['.rbarut33-new-index.php','system/defines.php','system/src/Grav.php','user/config/system.yaml'],
+        'Moodle' => ['.rbarut33-new-index.php','version.php','admin/index.php','config-dist.php'],
+        'OpenCart' => ['.rbarut33-new-index.php','system/framework.php','install/index.php'],
+        'phpBB' => ['.rbarut33-new-index.php','common.php','includes/functions.php'],
+        'PrestaShop' => ['.rbarut33-new-index.php','config/defines.inc.php','classes/PrestaShopAutoload.php'],
+    ];
+    $found = [];
+    foreach ($markers as $platform => $files) {
+        $present = [];
+        foreach ($files as $file) {
+            if (is_file($root . str_replace('/', DIRECTORY_SEPARATOR, $file))) $present[] = $file;
+        }
+        if ($present) $found[$platform] = ['count' => count($present), 'files' => $present];
+    }
+    return $found;
+}
+
 function detectInstalledPlatforms(): array {
     $root = rtrim(TARGET_DIR, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
     $markers = [
@@ -162,6 +186,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     $preflight = ['ok' => false, 'checks' => []];
     $initialInstalled = detectInstalledPlatforms();
     $initialInstalledJson = htmlspecialchars(json_encode($initialInstalled, JSON_UNESCAPED_UNICODE) ?: '[]', ENT_QUOTES, 'UTF-8');
+    $initialPartial = detectPartialInstallations();
+    $initialPartialJson = htmlspecialchars(json_encode($initialPartial, JSON_UNESCAPED_UNICODE) ?: '{}', ENT_QUOTES, 'UTF-8');
     $_SESSION['install_csrf'] = bin2hex(random_bytes(24));
     $csrf = htmlspecialchars($_SESSION['install_csrf'], ENT_QUOTES, 'UTF-8');
     $sessionId = htmlspecialchars(session_id(), ENT_QUOTES, 'UTF-8');
@@ -255,7 +281,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     </style></head><body>';
     echo '<header class="brand-header"><img src="https://raw.githubusercontent.com/rbarut33/RBarut33-tema/main/assets/img/logo.png" alt="RB"><span>Aktarma ve Kurulum</span></header>';
 
-    echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '"><input type="hidden" id="selected_platform" name="selected_platform" value=""><input type="hidden" id="initialInstalledPlatforms" value="' . $initialInstalledJson . '">';
+    echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '"><input type="hidden" id="selected_platform" name="selected_platform" value=""><input type="hidden" id="initialInstalledPlatforms" value="' . $initialInstalledJson . '"><input type="hidden" id="initialPartialInstallations" value="' . $initialPartialJson . '">';
     echo '<section class="step active" data-step="1"><div class="platform-warning" id="platformWarning" hidden>Yükleme yapabilmek için öncelikle yüklü olan sistemi kaldırmanız gerekiyor.</div><div class="platform-scroll"><div id="platformList">
 <div class="platform-group"><h4>CMS</h4><div class="platform-list">
 <div class="platform-choice" role="button" tabindex="0" data-platform="wordpress"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=wordpress.org&amp;sz=128" alt="WordPress logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">WordPress</span></div>
@@ -297,6 +323,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     let selectedPlatform=platformField.value,pendingPlatform="",keyVerified=false;
     const platformNames={drupal:"Drupal",grav:"Grav",joomla:"Joomla",moodle:"Moodle",opencart:"OpenCart",phpbb:"phpBB",prestashop:"PrestaShop",processwire:"ProcessWire",wordpress:"WordPress"};
     const initialInstalled=JSON.parse(document.getElementById("initialInstalledPlatforms").value||"[]");
+    const initialPartial=JSON.parse(document.getElementById("initialPartialInstallations").value||"{}");
+    function partialSummary(data){return Object.entries(data||{}).map(([name,item])=>name+": "+item.count+" mevcut dosya ("+(item.files||[]).join(", ")+")").join(" · ");}
     let installedPlatformKey="";
     function applyInstalledState(names){const installedMap={"Drupal":"drupal","Grav":"grav","Joomla":"joomla","Moodle":"moodle","OpenCart":"opencart","phpBB":"phpbb","PrestaShop":"prestashop","WordPress":"wordpress","ProcessWire":"processwire"};installedPlatformKey=names&&names.length?installedMap[names[0]]||"":"";const warning=document.getElementById("platformWarning"),next=document.getElementById("preflightNext");warning.hidden=!(names&&names.length);document.querySelectorAll(".platform-choice").forEach(b=>{const isInstalled=b.dataset.platform===installedPlatformKey;const otherInstalled=!!installedPlatformKey&&!isInstalled;b.classList.toggle("is-disabled",otherInstalled);b.classList.toggle("is-installed",isInstalled);let mark=b.querySelector(".remove-indicator");if(isInstalled&&!mark){mark=document.createElement("span");mark.className="remove-indicator";mark.setAttribute("aria-hidden","true");mark.textContent="×";b.appendChild(mark);const hint=document.createElement("span");hint.className="remove-hint";hint.textContent="Kaldır";b.appendChild(hint);}else if(!isInstalled&&mark){mark.remove();const hint=b.querySelector(".remove-hint");if(hint)hint.remove();}b.title=isInstalled?"Kaldırmak için seçin":"";b.setAttribute("aria-label",platformNames[b.dataset.platform]+(isInstalled?" — kaldırmak için seçin":""));b.setAttribute("aria-disabled",otherInstalled?"true":"false");b.tabIndex=otherInstalled?-1:0;});next.disabled=!!installedPlatformKey;}
     applyInstalledState(initialInstalled);
@@ -315,7 +343,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         const list=document.getElementById("preflightChecks");list.innerHTML="";
         (result.checks||[]).forEach(check=>{const li=document.createElement("li");li.style.color=check[1]?"#006400":"#a00000";li.textContent=(check[1]?"✓ ":"✗ ")+check[0]+": "+check[2];list.appendChild(li);});
         applyInstalledState(result.installed_platforms||[]);
-        document.getElementById("preflightStatus").textContent=result.installed_platforms&&result.installed_platforms.length?"Kurulu platform bulundu. Önce kaldırma işlemini kullanın.":(result.ok?"Bütün ön kontroller başarılı.":"Bazı kontroller tamamlanamadı. Eksik koşulları giderip yeniden deneyin.");
+        const partialText=partialSummary(result.partial_installations||{});
+        document.getElementById("preflightStatus").textContent=result.installed_platforms&&result.installed_platforms.length?"Kurulu platform bulundu. Önce kaldırma işlemini kullanın.":(partialText?"Önceki denemeden kalan dosyalar bulundu: "+partialText+". Mevcut dosyalar korunacak, yalnızca eksik dosyalar eklenecek.":(result.ok?"Bütün ön kontroller başarılı.":"Bazı kontroller tamamlanamadı. Eksik koşulları giderip yeniden deneyin."));
         document.getElementById("preflightStatus").style.color=result.ok?"#006400":"#a00000";
         document.getElementById("preflightNext").disabled=!result.ok;
         if(result.install_key&&keyField)keyField.value=result.install_key;keyVerified=false;checkKey();
@@ -326,6 +355,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     });
     const legacyRemoveButton=document.getElementById("chooseRemove");if(legacyRemoveButton)legacyRemoveButton.remove();
     if(initialInstalled.length){document.getElementById("preflightStatus").textContent="Kurulu platform otomatik tespit edildi.";document.getElementById("preflightChecks").innerHTML="<li>Kurulu platform: "+initialInstalled.join(", ")+"</li>";}
+    else if(Object.keys(initialPartial).length){document.getElementById("preflightStatus").textContent="Önceki denemeden kalan dosyalar bulundu. "+partialSummary(initialPartial)+". Devam edildiğinde mevcut dosyalar korunacak, yalnızca eksik dosyalar eklenecek.";document.getElementById("preflightStatus").style.color="#8b1e1e";document.getElementById("preflightChecks").innerHTML="<li>Mevcut dosyalar tespit edildi; bunlar yeniden yüklenmeyecek.</li>";}
     showStep(1);
     document.getElementById("backFromRemove").addEventListener("click",()=>showStep(0));
     document.getElementById("confirmRemove").addEventListener("click",async()=>{
@@ -405,13 +435,14 @@ if (($_POST['action'] ?? '') === 'preflight') {
     $preflightCsrf = (string)($_POST['csrf'] ?? '');
     if (empty($_SESSION['install_csrf']) || !hash_equals($_SESSION['install_csrf'], $preflightCsrf)) respond('ERROR:0:Oturum doğrulanamadı.', 403);
     $installed=detectInstalledPlatforms();
+    $partial=detectPartialInstallations();
     $preflight=runPreflight();
     if($installed){$preflight['checks'][]=['Mevcut platform kontrolü',false,implode(', ',$installed).' dosyaları bulundu. Önce Kaldırmak işlemini kullanın.'];$preflight['ok']=false;}
     else{$preflight['checks'][]=['Mevcut platform kontrolü',true,'Kurulu platform tespit edilmedi.'];}
     $_SESSION['recovery_required']=false;
     if($preflight['ok']&&$requestedPlatform==='drupal')$_SESSION['install_key']=bin2hex(random_bytes(32));else unset($_SESSION['install_key']);
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(['ok'=>$preflight['ok'],'checks'=>$preflight['checks'],'installed_platforms'=>$installed,'install_key'=>$requestedPlatform==='drupal'?($_SESSION['install_key']??''):'','recovery_required'=>false],JSON_UNESCAPED_UNICODE);
+    echo json_encode(['ok'=>$preflight['ok'],'checks'=>$preflight['checks'],'installed_platforms'=>$installed,'partial_installations'=>$partial,'install_key'=>$requestedPlatform==='drupal'?($_SESSION['install_key']??''):'','recovery_required'=>false],JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -732,6 +763,20 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
         }
     }
     $stripArchiveRoot = ($rootLevelFiles === 0 && count($topLevel) === 1);
+    // Grav paketinde kök dizinde ek dosyalar bulunabildiğinden, yalnızca tek üst klasör
+    // varsayımına güvenme. Gerçek Grav çekirdek dosyasının yolundan paket kökünü belirle.
+    $archiveRootPrefix = '';
+    if ($selectedPlatform === 'grav') {
+        for ($scan = 0; $scan < $total; $scan++) {
+            $scanName = $zip->getNameIndex($scan);
+            if (!is_string($scanName) || $scanName === '') continue;
+            $normalizedScanName = ltrim(str_replace('\\\\', '/', $scanName), '/');
+            if (preg_match('~^([^/]+)/system/src/Grav\\.php$~', $normalizedScanName, $match)) {
+                $archiveRootPrefix = $match[1];
+                break;
+            }
+        }
+    }
     $lastExtractPct = -1;
     $addedFiles = 0;
     $skippedExisting = 0;
@@ -751,7 +796,11 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
             $zip->close();
             failInstall('ZIP içinde güvenli olmayan dosya yolu bulundu.', $archive);
         }
-        if ($stripArchiveRoot) {
+        if ($archiveRootPrefix !== '') {
+            if (($parts[0] ?? '') === $archiveRootPrefix) {
+                array_shift($parts);
+            }
+        } elseif ($stripArchiveRoot) {
             if (count($parts) < 2) continue;
             array_shift($parts);
         }
