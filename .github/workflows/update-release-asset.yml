@@ -16,6 +16,14 @@ jobs:
       - name: Check out main
         uses: actions/checkout@v4
 
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+
+      - name: Validate PHP syntax
+        run: php -l rbarut33ak.php
+
       - name: Replace v1 Release download
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
