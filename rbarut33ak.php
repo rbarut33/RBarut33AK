@@ -457,6 +457,17 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     .source-help-page-tag{display:block;margin-top:8px;padding-top:7px;border-top:1px solid #eadfc8;color:#665b50;font-size:11px}
     .source-status{flex:1 0 100%;margin:0;padding:2px 3px;font-size:12px;color:#665b50}
     .source-remove-button{flex:none;width:auto;min-height:34px;margin:0;padding:7px 10px;font-size:12px}
+    .source-toolbar{position:relative;display:flex;align-items:center;gap:8px;width:100%;margin:0 0 12px;padding:9px;border:1px solid #e8c98a;border-radius:10px;background:#fffaf0;flex-wrap:wrap}
+    .source-toolbar input[type=url]{flex:1;min-width:0;width:auto;margin:0;min-height:44px;padding:9px 11px;font:14px Arial,sans-serif}
+    .source-upload-trigger,.source-help-trigger{display:grid;place-items:center;flex:none;width:44px;height:44px;min-height:44px;margin:0;padding:9px;border-radius:8px}
+    .source-upload-trigger{background:#006400}
+    .source-upload-trigger svg{width:23px;height:23px}
+    .source-help-trigger{width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;background:#6c6259;font:700 18px Arial,sans-serif}
+    .source-help-popover{position:absolute;z-index:20;top:calc(100% + 7px);right:0;width:min(calc(100vw - 48px),390px);padding:13px 14px;border:1px solid #d9c49c;border-radius:10px;background:#fffdf7;box-shadow:0 8px 24px rgba(40,25,15,.18);font:13px/1.45 Arial,sans-serif;color:#29231f}
+    .source-help-popover[hidden],.source-status[hidden]{display:none}
+    .source-help-popover strong{display:block;color:#800020;font-size:14px;margin-bottom:6px}
+    .source-help-popover p{margin:7px 0}
+    .source-status{flex:1 0 100%;margin:0;padding:2px 3px;font-size:12px;color:#665b50}
     .platform-scroll{width:100%;overflow:visible;padding:0}
     #platformList{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%;min-width:0}
     .platform-group{margin:0;min-width:0}.platform-group h4{margin:0 0 8px;color:#800020;font-size:14px;line-height:1.2;text-align:center;white-space:nowrap}
@@ -497,7 +508,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<header class="brand-header" id="brandHeader"><img src="https://raw.githubusercontent.com/rbarut33/RBarut33-tema/main/assets/img/logo.png" alt="RB"><span>Aktarma ve Kurulum</span></header>';
 
     echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '"><input type="hidden" id="selected_platform" name="selected_platform" value=""><input type="hidden" id="initialInstalledPlatforms" value="' . $initialInstalledJson . '"><input type="hidden" id="initialPartialInstallations" value="' . $initialPartialJson . '">';
-    echo '<section class="step active" data-step="1"><div class="platform-scroll"><div id="platformList">
+    echo '<section class="step active" data-step="1"><div class="source-toolbar" id="packageSourceToolbar"><input type="hidden" id="packageSourceState" value="' . htmlspecialchars((string)(($_SESSION['package_source']['type']??'')), ENT_QUOTES, 'UTF-8') . '"><button type="button" class="source-upload-trigger" id="choosePackageFile" aria-label="Cihazdan ZIP dosyası seç" title="Cihazdan ZIP dosyası seç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><input type="url" id="packageSourceUrl" name="package_source_url" inputmode="url" placeholder="ZIP bağlantısını buraya yapıştırın" aria-label="Doğrudan ZIP bağlantısı (HTTPS)"><button type="button" class="source-help-trigger" id="packageSourceHelpButton" aria-label="Paket kaynağı hakkında bilgi" aria-expanded="false" aria-controls="packageSourceHelp">?</button><div class="source-help-popover" id="packageSourceHelp" role="note" hidden><strong>Paket aktarma seçenekleri</strong><p>Soldaki simgeyle cihazınızdan bir ZIP dosyası seçebilir veya yanındaki alana doğrudan HTTPS ZIP bağlantısı yapıştırabilirsiniz. Bağlantı ZIP dosyasına doğrudan ulaşmalıdır. Seçtiğiniz paket, kuracağınız platformla uyumlu olmalıdır.</p></div><input type="file" id="packageSourceFile" name="package_source_file" accept=".zip,application/zip,application/x-zip-compressed" hidden><p id="packageSourceStatus" class="source-status" role="status" aria-live="polite" hidden></p></div><div class="platform-scroll"><div id="platformList">
 <div class="platform-group"><h4>CMS</h4><div class="platform-list">
 <div class="platform-choice" role="button" tabindex="0" data-platform="wordpress"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=wordpress.org&amp;sz=128" alt="WordPress logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">WordPress</span></div>
 <div class="platform-choice" role="button" tabindex="0" data-platform="drupal"><img class="platform-icon" src="https://cdn.simpleicons.org/drupal/0678BE" alt="Drupal logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">Drupal</span></div>
@@ -618,7 +629,39 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       }
     });
     document.getElementById("reloadAfterCleanup").addEventListener("click",()=>window.location.reload());
-    // Özel ZIP bağlantısı ve cihazdan dosya seçimi arayüzü kaldırıldı; platformun resmî paketi kullanılır.
+    const sourceUrlInput=document.getElementById("packageSourceUrl"),sourceFileInput=document.getElementById("packageSourceFile");
+    const sourceStatus=document.getElementById("packageSourceStatus"),choosePackageFile=document.getElementById("choosePackageFile");
+    const sourceHelpButton=document.getElementById("packageSourceHelpButton"),sourceHelp=document.getElementById("packageSourceHelp");
+    const sourceInitial=document.getElementById("packageSourceState");
+    let activePackageSource=sourceInitial?sourceInitial.value:"";
+    function paintPackageSource(){
+      const locked=!!activePackageSource;
+      sourceUrlInput.disabled=locked;sourceFileInput.disabled=locked;choosePackageFile.disabled=locked;
+      sourceStatus.hidden=!locked;
+      if(locked)sourceStatus.textContent=activePackageSource==="url"?"Özel ZIP bağlantısı seçildi.":"Cihazdan ZIP dosyası seçildi.";
+    }
+    async function sourceAction(type){
+      const data=new FormData(form);data.set("action","set_package_source");data.set("package_source_type",type);
+      sourceStatus.hidden=false;sourceStatus.style.color="#665b50";sourceStatus.textContent="Paket kaynağı kontrol ediliyor...";
+      sourceUrlInput.disabled=true;choosePackageFile.disabled=true;
+      try{
+        const response=await fetch(location.href,{method:"POST",body:data,cache:"no-store"});
+        const result=(await response.text()).trim();
+        if(!response.ok||!result.startsWith("SUCCESS:"))throw new Error(result.replace(/^ERROR:[^:]*:/,"")||"Paket kaynağı seçilemedi.");
+        activePackageSource=type;sourceStatus.textContent=result.replace(/^SUCCESS:[^:]*:/,"");sourceStatus.style.color="#006400";
+        if(sourceFileInput)sourceFileInput.value="";
+        paintPackageSource();
+      }catch(error){
+        sourceStatus.textContent=error.message;sourceStatus.style.color="#8b1e1e";
+        sourceUrlInput.disabled=!!activePackageSource;choosePackageFile.disabled=!!activePackageSource;
+      }
+    }
+    choosePackageFile.addEventListener("click",()=>{if(!activePackageSource)sourceFileInput.click();});
+    sourceFileInput.addEventListener("change",()=>{if(sourceFileInput.files&&sourceFileInput.files.length)sourceAction("upload");});
+    sourceUrlInput.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();if(!activePackageSource&&sourceUrlInput.value.trim())sourceAction("url");}});
+    sourceHelpButton.addEventListener("click",()=>{const open=sourceHelp.hidden;sourceHelp.hidden=!open;sourceHelpButton.setAttribute("aria-expanded",String(open));});
+    document.addEventListener("click",event=>{if(!sourceHelp.contains(event.target)&&!sourceHelpButton.contains(event.target)){sourceHelp.hidden=true;sourceHelpButton.setAttribute("aria-expanded","false");}});
+    paintPackageSource();
 
     if(initialInstalled.length){document.getElementById("preflightStatus").textContent="Kurulu platform otomatik tespit edildi.";document.getElementById("preflightChecks").innerHTML="<li>Kurulu platform: "+initialInstalled.join(", ")+"</li>";}
     else if(Object.keys(initialPartial).length){document.getElementById("preflightStatus").textContent="Önceki denemeden kalan dosyalar bulundu. "+partialSummary(initialPartial)+". Devam edildiğinde mevcut dosyalar korunacak, yalnızca eksik dosyalar eklenecek.";document.getElementById("preflightStatus").style.color="#8b1e1e";document.getElementById("preflightChecks").innerHTML="<li>Mevcut dosyalar tespit edildi; bunlar yeniden yüklenmeyecek.</li>";}
