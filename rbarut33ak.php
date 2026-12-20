@@ -874,7 +874,7 @@ $requiredByPlatform=[
 'opencart'=>['.rbarut33-new-index.php','system/framework.php','install/index.php','config.php','admin/config.php'],
 'phpbb'=>['.rbarut33-new-index.php','common.php','includes/functions.php','install/app.php'],
 'prestashop'=>['.rbarut33-new-index.php','config/defines.inc.php','classes/PrestaShopAutoload.php','install/index.php'],
-'processwire'=>['.rbarut33-new-index.php','install.php','wire/core/ProcessWire.php','site-default/config.php'],
+'processwire'=>['.rbarut33-new-index.php','install.php','wire/core/ProcessWire.php','site-blank/config.php'],
 'wordpress'=>['.rbarut33-new-index.php','wp-load.php','wp-settings.php','wp-admin/index.php','wp-includes/version.php'],
 ];
 $required=$requiredByPlatform[$selectedPlatform];
