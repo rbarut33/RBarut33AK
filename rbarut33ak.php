@@ -694,7 +694,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     }
     choosePackageFile.addEventListener("click",async()=>{if(activePackageSource){await removePackageSource();return;}sourceFileInput.click();});
     sourceUrlInput.addEventListener("click",async()=>{if(activePackageSource){await removePackageSource();}});
-    sourceUrlInput.addEventListener("focus",async()=>{if(activePackageSource){sourceUrlInput.blur();await removePackageSource();}});
     sourceFileInput.addEventListener("change",()=>{if(sourceFileInput.files&&sourceFileInput.files.length)sourceAction("upload");});
     sourceUrlInput.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();if(!activePackageSource&&sourceUrlInput.value.trim())sourceAction("url");}});
     sourceHelpButton.addEventListener("click",()=>{const open=sourceHelp.hidden;sourceHelp.hidden=!open;sourceHelpButton.setAttribute("aria-expanded",String(open));});
