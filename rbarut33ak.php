@@ -10,15 +10,15 @@ declare(strict_types=1);
  */
 
 $PLATFORMS = [
-'drupal'=>['label'=>'Drupal','archive'=>'https://github.com/rbarut33/RBarut33-DropAll/archive/refs/heads/package.zip','home'=>'web/core/install.php'],
-'grav'=>['label'=>'Grav','archive'=>'https://getgrav.org/download/core/grav-admin/latest','home'=>'index.php'],
-'joomla'=>['label'=>'Joomla','archive'=>'https://downloads.joomla.org/cms/joomla6/6-2-2/Joomla_6-2-2-Stable-Full_Package.zip?format=zip','home'=>'installation/index.php'],
-'moodle'=>['label'=>'Moodle','archive'=>'https://download.moodle.org/download.php/direct/stable503/moodle-latest-503.zip','home'=>'admin/index.php'],
-'opencart'=>['label'=>'OpenCart','archive'=>'https://github.com/opencart/opencart/archive/refs/heads/master.zip','home'=>'install/index.php'],
-'phpbb'=>['label'=>'phpBB','archive'=>'https://download.phpbb.com/pub/release/3.3/3.3.20/phpBB-3.3.20.zip','home'=>'install/app.php'],
-'prestashop'=>['label'=>'PrestaShop','archive'=>'https://assets.prestashop3.com/dst/edition/corporate/9.2.2-1.0/prestashop_edition_classic_version_9.2.2-1.0.zip?source=rbarut33ak','home'=>'install/index.php'],
-'processwire'=>['label'=>'ProcessWire','archive'=>'https://github.com/processwire/processwire/archive/refs/heads/master.zip','home'=>'install.php'],
-'wordpress'=>['label'=>'WordPress','archive'=>'https://wordpress.org/latest.zip','home'=>'wp-admin/install.php'],
+'drupal'=>['label'=>'Drupal','archive'=>'https://github.com/rbarut33/RBarut33-DropAll/archive/refs/heads/package.zip','home'=>'/'],
+'grav'=>['label'=>'Grav','archive'=>'https://getgrav.org/download/core/grav-admin/latest','home'=>'/'],
+'joomla'=>['label'=>'Joomla','archive'=>'https://downloads.joomla.org/cms/joomla6/6-2-2/Joomla_6-2-2-Stable-Full_Package.zip?format=zip','home'=>'/'],
+'moodle'=>['label'=>'Moodle','archive'=>'https://download.moodle.org/download.php/direct/stable503/moodle-latest-503.zip','home'=>'/'],
+'opencart'=>['label'=>'OpenCart','archive'=>'https://github.com/opencart/opencart/archive/refs/heads/master.zip','home'=>'/'],
+'phpbb'=>['label'=>'phpBB','archive'=>'https://download.phpbb.com/pub/release/3.3/3.3.20/phpBB-3.3.20.zip','home'=>'/'],
+'prestashop'=>['label'=>'PrestaShop','archive'=>'https://assets.prestashop3.com/dst/edition/corporate/9.2.2-1.0/prestashop_edition_classic_version_9.2.2-1.0.zip?source=rbarut33ak','home'=>'/'],
+'processwire'=>['label'=>'ProcessWire','archive'=>'https://github.com/processwire/processwire/archive/refs/heads/master.zip','home'=>'/'],
+'wordpress'=>['label'=>'WordPress','archive'=>'https://wordpress.org/latest.zip','home'=>'/'],
 ];
 function platformConfig(): array { global $PLATFORMS; $key=(string)($_SESSION['selected_platform']??''); return $PLATFORMS[$key]??[]; }
 function detectInstalledPlatforms(): array {
@@ -365,7 +365,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     function addLine(s){if(log){log.textContent+=s+"\\n";log.scrollTop=log.scrollHeight;}}
     const copyLogsButton=document.getElementById("copyLogs");
     if(copyLogsButton){copyLogsButton.addEventListener("click",async()=>{const textToCopy=log?log.textContent:"";try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(textToCopy);}else{const temp=document.createElement("textarea");temp.value=textToCopy;temp.style.position="fixed";temp.style.opacity="0";document.body.appendChild(temp);temp.select();const ok=document.execCommand("copy");temp.remove();if(!ok)throw new Error("Kopyalama başarısız");}copyLogsButton.textContent="Kayıtlar kopyalandı";}catch(err){if(log){log.focus();const range=document.createRange();range.selectNodeContents(log);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);}copyLogsButton.textContent="Kayıtları seçin";}});}
-    function goToSite(){const paths={drupal:"web/core/install.php",grav:"index.php",joomla:"installation/index.php",moodle:"admin/index.php",opencart:"install/index.php",phpbb:"install/app.php",prestashop:"install/index.php",wordpress:"wp-admin/install.php",processwire:"install.php"};window.location.href=new URL(paths[platformField.value]||"index.php",window.location.href).href;}
+    function goToSite(){window.location.href=new URL("/",window.location.href).href;}
     document.getElementById("goSite").addEventListener("click",goToSite);
     form.addEventListener("submit",async e=>{e.preventDefault();if(!btn)return;actionField.value="install";btn.disabled=true;document.getElementById("backToOptions").disabled=true;log.textContent="Sunucuya bağlanılıyor.\\n";
       try{
