@@ -1,57 +1,57 @@
 # RBarut33AK – Aktarma ve Kurulum Aracı
 
-RBarut33AK, desteklenen web platformlarının tam kurulum paketlerini hedef sunucuya aktarmayı kolaylaştıran PHP tabanlı bir araçtır. Platform seçimi kategori sütunları hâlinde gösterilir; her kategorideki platformlar dikey sıralanır.
+RBarut33AK, farklı web yazılımlarının kurulum dosyalarını tek bir PHP aracı üzerinden sunucuya aktarmanıza yardımcı olur. Tarayıcıda açılan kategorili arayüz sayesinde farklı kullanım alanlarına yönelik sistemleri aynı noktadan inceleyebilir, seçiminizi yapabilir ve kurulum sürecini başlatabilirsiniz.
 
-## Desteklenen platformlar
+**Güncel tanıtım, özellikler ve kullanım açıklaması:**  
+[ RBarut33AK – Aktarma ve Kurulum Aracı ](https://rbarut33.wordpress.com/?p=4097)
 
-### CMS
-- WordPress
-- Drupal
-- Joomla
-- ProcessWire
+**Sınıflandırma:** Yazılım · Teknoloji · Eğitim
 
-### Blog
-- Grav
+## Neler sağlar?
 
-### Forum
-- phpBB
-
-### Ticaret
-- PrestaShop
-- OpenCart
-
-### Eğitim
-- Moodle
-
-Listede yalnızca mevcut kurulum akışında paket aktarımı tanımlanmış platformlar yer alır. Yeni platformlar, ZIP paketi ve kurulum doğrulama adımları araca eklendikten sonra destek listesine alınır.
+- Tek bir PHP yükleyici dosyasıyla tarayıcı üzerinden işlem başlatma.
+- Desteklenen web yazılımlarını kullanım alanlarına göre kategoriler hâlinde görüntüleme.
+- Sistem açıklamalarını ve paket bilgilerini inceleyerek seçim yapma.
+- Kurulum öncesinde sunucu koşullarını ve gerekli PHP özelliklerini kontrol etme.
+- Seçilen kurulum paketini indirme, açma ve hedef yayın dizinine aktarma.
+- Kurulum öncesinde kullanıcı onayı alma.
+- Kurulu platformu algılama ve onayla kaldırma seçeneği sunma.
+- Kurulum aracının kendi PHP dosyasını kaldırma sırasında koruma.
+- Aktarım tamamlandığında alan adının ana adresinden platformun ilk yapılandırmasına geçme.
 
 ## Kullanım
 
-1. `rbarut33ak.php` dosyasını sitenin yayın dizinine yükleyin.
-2. `https://alanadiniz.com/rbarut33ak.php` adresini açın.
-3. Kategori sütunlarından bir platform seçin.
-4. Platform açıklamasını ve paket/sürüm bilgisini inceleyin.
-5. Sunucu ön kontrollerini tamamlayın ve aktarımı başlatın.
-6. Dosyalar aktarıldıktan sonra ilgili platformun kendi kurulum sihirbazını açın.
+1. `rbarut33ak.php` dosyasını sitenin web yayın dizinine yükleyin.
+2. `https://alanadiniz.com/rbarut33ak.php` adresini tarayıcıda açın.
+3. Kategoriler arasından incelemek istediğiniz sistemi seçin.
+4. Açıklamaları ve paket bilgilerini gözden geçirin.
+5. Sunucu kontrollerini tamamlayıp aktarım için onay verin.
+6. Dosya aktarımı tamamlandığında alan adınızın ana adresini açarak ilgili yazılımın ilk yapılandırmasını tamamlayın.
 
-## Kurulum ve kaldırma
+## Dosya yönetimi hakkında
 
-- Araç, kurulum öncesinde sunucu koşullarını ve paket kaynağı bağlantısını kontrol eder.
-- Kurulu platform algılanırsa yalnızca o platform için kaldırma seçeneği etkinleştirilir.
-- Kaldırma işlemi ayrıca onay ister.
-- Kurulum aracı kendi PHP dosyasını kaldırma sırasında korur.
-- Mevcut dosyaların üzerine yazmamak esas alınır.
+- Araç, hedef dizinde kurulu bir platform olup olmadığını kontrol eder.
+- Kaldırma seçeneği kullanıcı onayıyla çalışır.
+- Yükleyici dosyası kaldırma sırasında korunur.
+- Kaldırma işlemi platform dosyalarıyla sınırlıdır; veritabanı kayıtları ve tabloları ayrıca yönetilmelidir.
+- Eğitim platformları için gerekli veri dizini web yayın dizininin dışında tutulur.
+- Belirli bir özel Drupal paketi için ayrı erişim anahtarı doğrulaması bulunabilir.
 
-## Teknik gereksinimler
+## Gereksinimler
 
-- PHP 8.3 veya üzeri
-- PHP cURL uzantısı
-- PHP ZipArchive uzantısı
-- Hedef yayın dizinine yazma izni
-- Platform paketini indirebilecek sunucu bağlantısı
+- PHP destekli bir hosting ortamı.
+- Gerekli PHP uzantıları ve arşiv açma desteği.
+- Hedef yayın dizinine yazma izni.
+- Kurulum paketlerini indirebilecek sunucu bağlantısı.
 
-Platformların kendi veritabanı ve sunucu gereksinimleri ayrıca karşılanmalıdır. Moodle için veri dizini yayın dizininin dışında tutulmalıdır.
+Platformların kendi veritabanı ve sunucu gereksinimleri ayrıca karşılanmalıdır. Aktarım tamamlandığında ilgili yazılımın ilk yapılandırması kendi kurulum ekranında yapılır.
 
-## Dağıtım
+## İndirme
 
-Güncel kurulum dosyası [GitHub Releases](https://github.com/rbarut33/RBarut33AK/releases) bölümünde yayımlanır.
+Güncel dağıtım dosyası [GitHub Releases](https://github.com/rbarut33/RBarut33AK/releases) bölümünde yayımlanır.
+
+[**rbarut33ak.php dosyasını indir**](https://github.com/rbarut33/RBarut33AK/releases/download/v1/rbarut33ak.php)
+
+---
+
+Ayrıntılı ve güncel açıklamalar için [RBarut33AK tanıtım makalesini](https://rbarut33.wordpress.com/?p=4097) inceleyin.
