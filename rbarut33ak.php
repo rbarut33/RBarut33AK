@@ -761,11 +761,11 @@ if (($_POST['action'] ?? '') === 'cleanup_preview') {
     $root=realpath(TARGET_DIR);
     $documentRoot=realpath((string)($_SERVER['DOCUMENT_ROOT']??''));
     if($root===false||$documentRoot===false||rtrim($root,DIRECTORY_SEPARATOR)!==rtrim($documentRoot,DIRECTORY_SEPARATOR))respond('ERROR:0:Güvenlik doğrulaması başarısız. Yalnızca yayın dizini taranabilir.',403);
-    $installerPath=realpath(__FILE__);
+    $protectedPaths=array_values(array_filter([realpath(__FILE__),defined('RBAK_PREVIEW_WRAPPER')?realpath((string)constant('RBAK_PREVIEW_WRAPPER')):false]));
     $items=[];
-    $walk=static function(string $path,string $relative) use (&$walk,&$items,$installerPath): void {
+    $walk=static function(string $path,string $relative) use (&$walk,&$items,$protectedPaths): void {
         $real=realpath($path);
-        if($installerPath!==false&&$real===$installerPath)return;
+        if($real!==false&&in_array($real,$protectedPaths,true))return;
         if(is_dir($path)&&!is_link($path)){
             $items[]=['path'=>$relative,'type'=>'directory','size'=>0];
             foreach(scandir($path)?:[] as $child){
@@ -779,7 +779,7 @@ if (($_POST['action'] ?? '') === 'cleanup_preview') {
     foreach(scandir(TARGET_DIR)?:[] as $item){
         if($item==='.'||$item==='..')continue;
         $path=TARGET_DIR.DIRECTORY_SEPARATOR.$item;
-        if($installerPath!==false&&realpath($path)===$installerPath)continue;
+        if(($real=realpath($path))!==false&&in_array($real,$protectedPaths,true))continue;
         $walk($path,$item);
     }
     header('Content-Type: application/json; charset=utf-8');
@@ -795,11 +795,11 @@ if (($_POST['action'] ?? '') === 'cleanup_execute') {
     $documentRoot=realpath((string)($_SERVER['DOCUMENT_ROOT']??''));
     if($root===false||$documentRoot===false||rtrim($root,DIRECTORY_SEPARATOR)!==rtrim($documentRoot,DIRECTORY_SEPARATOR))respond('ERROR:0:Güvenlik doğrulaması başarısız. Yalnızca yayın dizini temizlenebilir.',403);
     if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
-    $installerPath=realpath(__FILE__);
+    $protectedPaths=array_values(array_filter([realpath(__FILE__),defined('RBAK_PREVIEW_WRAPPER')?realpath((string)constant('RBAK_PREVIEW_WRAPPER')):false]));
     $items=[];
-    $collect=static function(string $path) use (&$collect,&$items,$installerPath): void {
+    $collect=static function(string $path) use (&$collect,&$items,$protectedPaths): void {
         $real=realpath($path);
-        if($installerPath!==false&&$real===$installerPath)return;
+        if($real!==false&&in_array($real,$protectedPaths,true))return;
         if(is_dir($path)&&!is_link($path)){
             foreach(scandir($path)?:[] as $child){
                 if($child==='.'||$child==='..')continue;
@@ -811,13 +811,13 @@ if (($_POST['action'] ?? '') === 'cleanup_execute') {
     foreach(scandir(TARGET_DIR)?:[] as $item){
         if($item==='.'||$item==='..')continue;
         $path=TARGET_DIR.DIRECTORY_SEPARATOR.$item;
-        if($installerPath!==false&&realpath($path)===$installerPath)continue;
+        if(($real=realpath($path))!==false&&in_array($real,$protectedPaths,true))continue;
         $collect($path);
     }
     $removed=0;$failed=[];
     foreach($items as $path){
         $real=realpath($path);
-        if($installerPath!==false&&$real===$installerPath)continue;
+        if($real!==false&&in_array($real,$protectedPaths,true))continue;
         $ok=(is_dir($path)&&!is_link($path))?@rmdir($path):@unlink($path);
         if(!$ok&&(file_exists($path)||is_link($path)))$failed[]=str_replace(TARGET_DIR.DIRECTORY_SEPARATOR,'',$path);
         else $removed++;
@@ -908,12 +908,12 @@ if (($_POST['action'] ?? '') === 'remove') {
         }
         $items[] = $path;
     };
-    $installerPath = realpath(__FILE__);
+    $protectedPaths=array_values(array_filter([realpath(__FILE__),defined('RBAK_PREVIEW_WRAPPER')?realpath((string)constant('RBAK_PREVIEW_WRAPPER')):false]));
     foreach (scandir(TARGET_DIR) ?: [] as $item) {
         if ($item === '.' || $item === '..') continue;
         $itemPath = TARGET_DIR . DIRECTORY_SEPARATOR . $item;
         // Kurulum aracı kendisini silmez; böylece boş dizinde tekrar çalıştırılabilir.
-        if ($installerPath !== false && realpath($itemPath) === $installerPath) continue;
+        if (($real = realpath($itemPath)) !== false && in_array($real, $protectedPaths, true)) continue;
         $collect($itemPath);
     }
     $total = count($items);
