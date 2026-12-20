@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 /**
  * RBarut33AK | Web platform and site installation tool
+ * Release version: 1.0.0
  * Upload to the target directory as rbarut33ak.php and open it in a browser.
  * A temporary access key protects Drupal setup and is removed when setup finishes.
  * No Composer, Git, SSH, PHP CLI or proc_open is used.
