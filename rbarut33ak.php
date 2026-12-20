@@ -460,8 +460,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<div class="actions"><button type="button" class="secondary back" data-back="1">Geri</button><button type="button" class="next" data-next="3">Kuruluma geç</button></div></section>';
     echo '<section class="step" data-step="3"><div class="step-count">AŞAMA 3 / 4</div><p class="step-help">Kurulacak platform: <strong id="selectedPlatformStep3">Drupal</strong></p><h3>Dosyaların kontrolü ve aktarılması</h3>';
     echo '<p>Önce kaynak erişimi ve dosya envanteri kontrol edilir. Kontrol başarılıysa paket indirilir; arşivdeki dosyalar doğrulandıktan sonra aynı kurulum akışında hedef dizine aktarılır ve son kontroller yapılır. Bu aşamada sayfayı kapatmayın.</p>';
-    echo '<div class="progress-summary" id="progressSummary"><strong id="currentProgress">Henüz başlamadı · %0</strong><span id="currentDetail">Kurulum başlatıldığında işlem durumu burada sabit olarak gösterilir.</span></div>';
-    echo '<div class="stage"><span>1. Paket veya eksik dosyaları indirme</span><span class="stage-percent" id="downloadPct">%0</span></div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage"><span>2. Dosyaları hedef dizine yerleştirme</span><span class="stage-percent" id="extractPct">%0</span></div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage"><span>3. Temel dosyaları doğrulama</span><span class="stage-percent" id="verifyPct">%0</span></div><div class="track"><div class="fill" id="verifyBar"></div></div><p class="step-help">İşlem sırası sabittir: indirme %100 → dosyaları yerleştirme %100 → temel dosyaları doğrulama %100.</p>
+    echo '<div class="progress-summary" id="progressSummary"><strong id="currentProgress">Kurulum ilerlemesi · %0</strong><span id="currentDetail">Sıra: paket indirme → dosyaları yerleştirme → temel dosyaları doğrulama.</span></div>';
+    echo '<div class="track overall-track" role="progressbar" aria-label="Toplam kurulum ilerlemesi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fill" id="overallProgressBar"></div></div><div class="stage overall-stage"><span id="currentStage">1/3 · Paket veya eksik dosyaları indirme</span><span id="overallProgressPct" class="stage-percent">%0</span></div><p class="step-help">Tek çubuk üç eşit bölümdür: ilk üçte bir indirme, ikinci üçte bir dosyaları yerleştirme, son üçte bir temel dosyaları doğrulama.</p>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="2" id="backToOptions">Geri</button><button id="start" type="submit">Kurulumu başlat</button></div><div class="log-head"><b>İşlem kayıtları</b><button type="button" id="copyLogs" class="secondary">Hata kayıtlarını kopyala</button></div><pre id="log">Kurulum başlatılmaya hazır.</pre></section>';
     echo '<section class="step" data-step="5"><input type="hidden" name="confirm_remove" value="yes"><div class="step-count">KALDIRMA İŞLEMİ</div><div class="mode-card"><h3><span id="removeConfirmPlatform">Kurulu platform</span> kaldırılsın mı?</h3><p>Bu işlem, bu kurulum aracının bulunduğu yayın dizinindeki kurulum dosyalarını ve klasörlerini kaldırır. İşlem geri alınamaz.</p></div><div class="progress-summary" id="removeProgress" hidden><strong id="removeProgressTitle">Temizleniyor... %0</strong><span id="removeProgressDetail">Silme işlemi bekleniyor.</span><div class="track"><div class="fill" id="removeProgressBar"></div></div></div><div class="actions"><button type="button" class="secondary" id="backFromRemove">Geri</button><button type="button" class="danger" id="confirmRemove">Kaldırmayı başlat</button></div><pre id="removeLog" hidden></pre></section>';
     echo '<section class="step" data-step="6"><div class="success-mark">✓</div><h3 style="color:#006400">Kaldırma işlemi tamamlandı.</h3><p>Yeni bir platform yüklemek için devam edebilirsiniz.</p><div class="actions"><button type="button" class="secondary back" data-back="1">Geri</button><button type="button" id="selectNewPlatform">Yeni platform seç</button></div></section>';
@@ -470,8 +470,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<script>
     const form=document.getElementById("installer"),log=document.getElementById("log"),btn=document.getElementById("start");
     const steps=[...document.querySelectorAll(".step")];
-    const bars={DOWNLOAD:document.getElementById("downloadBar"),EXTRACT:document.getElementById("extractBar"),VERIFY:document.getElementById("verifyBar")};
-    const pctLabels={DOWNLOAD:document.getElementById("downloadPct"),EXTRACT:document.getElementById("extractPct"),VERIFY:document.getElementById("verifyPct")};
+    const overallProgressBar=document.getElementById("overallProgressBar"),overallProgressPct=document.getElementById("overallProgressPct"),currentStage=document.getElementById("currentStage");
     const progressTitle=document.getElementById("currentProgress"),progressDetail=document.getElementById("currentDetail");
     const actionField=document.createElement("input");actionField.type="hidden";actionField.name="action";actionField.value="install";form.appendChild(actionField);
     const platformField=document.getElementById("selected_platform"),platformModal=document.getElementById("platformConfirm");
@@ -538,7 +537,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       finally{actionField.value="install";}
     });
     const stageNames={SOURCE:"Paket kaynağı ve bağlantı kontrolü",DOWNLOAD:"Paket veya eksik dosyalar indiriliyor",EXTRACT:"Dosyalar hedef dizine yerleştiriliyor",VERIFY:"Temel dosyalar doğrulanıyor",ARCHIVE:"İndirilen arşivin bütünlüğü kontrol ediliyor",DONE:"Kurulum tamamlandı"};
-    function updateProgress(stage,pct,detail){const value=Math.max(0,Math.min(100,pct));if(bars[stage]){bars[stage].style.width=value+"%";pctLabels[stage].textContent=value+"%";}if(progressTitle)progressTitle.textContent=(stageNames[stage]||stage)+" · %"+value;if(progressDetail)progressDetail.textContent=detail||"İşlem sürüyor.";}
+    function updateProgress(stage,pct,detail){const value=Math.max(0,Math.min(100,pct));let total=null,phase="";if(stage==="DOWNLOAD"){total=value/3;phase="1/3 · Paket veya eksik dosyaları indirme";}else if(stage==="EXTRACT"){total=100/3+value/3;phase="2/3 · Dosyaları hedef dizine yerleştirme";}else if(stage==="VERIFY"){total=200/3+value/3;phase="3/3 · Temel dosyaları doğrulama";}else if(stage==="DONE"){total=100;phase="Tamamlandı";}if(total!==null){const shown=Math.max(0,Math.min(100,Math.floor(total)));if(overallProgressBar)overallProgressBar.style.width=shown+"%";if(overallProgressPct)overallProgressPct.textContent="%"+shown;if(currentStage)currentStage.textContent=phase;const track=overallProgressBar?overallProgressBar.parentElement:null;if(track)track.setAttribute("aria-valuenow",String(shown));if(progressTitle)progressTitle.textContent="Kurulum ilerlemesi · %"+shown;}else if(progressTitle){progressTitle.textContent=(stageNames[stage]||stage)+" · işlem kontrol ediliyor";}if(progressDetail)progressDetail.textContent=detail||"İşlem sürüyor.";}
 
     function showStep(n){steps.forEach(s=>s.classList.toggle("active",Number(s.dataset.step)===n));window.scrollTo({top:0,behavior:"smooth"});}
     const keyField=document.getElementById("generated_key"),verifyField=document.getElementById("verify_key"),copyButton=document.getElementById("copyKey"),pasteButton=document.getElementById("pasteKey"),verifyMessage=document.getElementById("keyVerifyMessage");
@@ -565,7 +564,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
           for(const line of lines){
             if(!line)continue;
             const p=line.split(":");const stage=p[0],pct=Math.max(0,Math.min(100,Number(p[1])||0)),detail=p.slice(2).join(":");
-            if(bars[stage]){updateProgress(stage,pct,detail);addLine((stageNames[stage]||stage)+": "+pct+"% — "+detail);}
+            if(stage==="DOWNLOAD"||stage==="EXTRACT"||stage==="VERIFY"||stage==="DONE"){updateProgress(stage,pct,detail);addLine((stageNames[stage]||stage)+": "+pct+"% — "+detail);}
             else{addLine(line);if(stage==="SUCCESS"){success=true;updateProgress("DONE",100,detail||"Bütün kurulum adımları tamamlandı.");}if(stage==="ERROR"){success=false;if(progressTitle)progressTitle.textContent="Kurulum durdu · Hata";if(progressDetail)progressDetail.textContent=detail;}}
           }
         }
@@ -990,7 +989,7 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
                 failInstall('Kaynak deposu ile indirilen paket arasında dosya boyutu uyuşmazlığı var: ' . $sourcePath, $archive);
             }
         }
-        progress('VERIFY', 100, count($githubSourceManifest) . ' kaynak dosyasının tamamı indirilen pakette bulundu ve boyutları eşleşti');
+        progress('ARCHIVE', 100, count($githubSourceManifest) . ' kaynak dosyasının tamamı indirilen pakette bulundu ve boyutları eşleşti');
     }
     $archiveExpectedFiles = [];
     $lastExtractPct = -1;
