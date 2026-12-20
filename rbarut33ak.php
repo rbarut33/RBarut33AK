@@ -294,7 +294,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     const progressTitle=document.getElementById("currentProgress"),progressDetail=document.getElementById("currentDetail");
     const actionField=document.createElement("input");actionField.type="hidden";actionField.name="action";actionField.value="install";form.appendChild(actionField);
     const platformField=document.getElementById("selected_platform"),platformModal=document.getElementById("platformConfirm");
-    let selectedPlatform=platformField.value,pendingPlatform="";
+    let selectedPlatform=platformField.value,pendingPlatform="",keyVerified=false;
     const platformNames={drupal:"Drupal",grav:"Grav",joomla:"Joomla",moodle:"Moodle",opencart:"OpenCart",phpbb:"phpBB",prestashop:"PrestaShop",processwire:"ProcessWire",wordpress:"WordPress"};
     const initialInstalled=JSON.parse(document.getElementById("initialInstalledPlatforms").value||"[]");
     let installedPlatformKey="";
@@ -354,10 +354,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     const stageNames={DOWNLOAD:"Paket veya eksik dosyalar indiriliyor",EXTRACT:"Dosyalar hedef dizine yerleştiriliyor",VERIFY:"Temel dosyalar doğrulanıyor",DONE:"Kurulum tamamlandı"};
     function updateProgress(stage,pct,detail){const value=Math.max(0,Math.min(100,pct));if(bars[stage]){bars[stage].style.width=value+"%";pctLabels[stage].textContent=value+"%";}if(progressTitle)progressTitle.textContent=(stageNames[stage]||stage)+" · %"+value;if(progressDetail)progressDetail.textContent=detail||"İşlem sürüyor.";}
 
-    const keyContinue=document.querySelector(".step[data-step=\\"2\\"] .next");
-    if(keyContinue)keyContinue.disabled=false;
     function showStep(n){steps.forEach(s=>s.classList.toggle("active",Number(s.dataset.step)===n));window.scrollTo({top:0,behavior:"smooth"});}
-    const keyField=document.getElementById("generated_key"),verifyField=document.getElementById("verify_key"),copyButton=document.getElementById("copyKey"),pasteButton=document.getElementById("pasteKey"),verifyMessage=document.getElementById("keyVerifyMessage");let keyVerified=false;
+    const keyField=document.getElementById("generated_key"),verifyField=document.getElementById("verify_key"),copyButton=document.getElementById("copyKey"),pasteButton=document.getElementById("pasteKey"),verifyMessage=document.getElementById("keyVerifyMessage");
     function checkKey(){keyVerified=!!(keyField&&verifyField&&verifyField.value.trim()===keyField.value&&keyField.value!=="");if(verifyMessage){verifyMessage.textContent=keyVerified?"Drupal erişim anahtarı doğrulandı.":"Drupal erişim anahtarı henüz doğrulanmadı.";verifyMessage.style.color=keyVerified?"#006400":"#a00000";}const next=document.querySelector('.step[data-step="2"] .next');if(next)next.disabled=selectedPlatform==="drupal"&&!keyVerified;}
     if(verifyField){verifyField.addEventListener("input",checkKey);verifyField.addEventListener("paste",()=>setTimeout(checkKey,0));}
     if(copyButton&&keyField)copyButton.addEventListener("click",async()=>{try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(keyField.value);else{keyField.focus();keyField.select();document.execCommand("copy");}copyButton.textContent="Kopyalandı";if(verifyField)verifyField.focus();}catch(e){keyField.focus();keyField.select();addLine("Anahtarı cihazınızın Kopyala komutuyla kopyalayın.");}});
