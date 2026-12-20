@@ -165,6 +165,34 @@ function checkArchiveSourceBeforeDownload(string $url): array {
     return ['http' => $getHttp, 'length' => $length, 'probe_bytes' => $received];
 }
 
+function validatePublicArchiveUrl(string $url): array {
+    if (strlen($url) > 2048) throw new RuntimeException('Bağlantı 2048 karakterden uzun olamaz.');
+    $parts = parse_url($url);
+    if (!is_array($parts) || strtolower((string)($parts['scheme'] ?? '')) !== 'https'
+        || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) {
+        throw new RuntimeException('Yalnızca kullanıcı bilgisi içermeyen HTTPS bağlantıları kabul edilir.');
+    }
+    $host = strtolower(rtrim((string)$parts['host'], '.'));
+    if ($host === 'localhost' || str_ends_with($host, '.localhost') || str_ends_with($host, '.local')) {
+        throw new RuntimeException('Yerel ağ ve localhost bağlantıları kabul edilmez.');
+    }
+    if (filter_var($host, FILTER_VALIDATE_IP)) {
+        if (!filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            throw new RuntimeException('Özel veya ayrılmış IP adreslerine bağlantı kurulamaz.');
+        }
+    } else {
+        $records = @dns_get_record($host, DNS_A | DNS_AAAA);
+        if (!is_array($records) || !$records) throw new RuntimeException('Bağlantı alan adının DNS kaydı çözümlenemedi.');
+        foreach ($records as $record) {
+            $ip = (string)($record['ip'] ?? $record['ipv6'] ?? '');
+            if ($ip !== '' && !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                throw new RuntimeException('Bağlantı özel veya ayrılmış bir IP adresine yöneliyor.');
+            }
+        }
+    }
+    return ['host' => $host];
+}
+
 function verifyZipEntryCrc(ZipArchive $zip, int $index): bool {
     $stat = $zip->statIndex($index);
     if (!is_array($stat) || !isset($stat['size'], $stat['crc'])) return false;
@@ -436,7 +464,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     </style></head><body>';
     echo '<header class="brand-header"><img src="https://raw.githubusercontent.com/rbarut33/RBarut33-tema/main/assets/img/logo.png" alt="RB"><span>Aktarma ve Kurulum</span></header>';
 
-    echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '"><input type="hidden" id="selected_platform" name="selected_platform" value=""><input type="hidden" id="initialInstalledPlatforms" value="' . $initialInstalledJson . '"><input type="hidden" id="initialPartialInstallations" value="' . $initialPartialJson . '">';
+    echo '<form id="installer" autocomplete="off" enctype="multipart/form-data"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '"><input type="hidden" id="selected_platform" name="selected_platform" value=""><input type="hidden" id="initialInstalledPlatforms" value="' . $initialInstalledJson . '"><input type="hidden" id="initialPartialInstallations" value="' . $initialPartialJson . '">';
     echo '<section class="step active" data-step="1"><div class="platform-warning" id="platformWarning" hidden>Yükleme yapabilmek için öncelikle yüklü olan sistemi kaldırmanız gerekiyor.</div><div class="platform-scroll"><div id="platformList">
 <div class="platform-group"><h4>CMS</h4><div class="platform-list">
 <div class="platform-choice" role="button" tabindex="0" data-platform="wordpress"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=wordpress.org&amp;sz=128" alt="WordPress logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">WordPress</span></div>
@@ -455,6 +483,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     
     echo '<div class="panel" id="recoveryPanel" hidden><b>Mevcut site için sahiplik doğrulaması</b><p>Hosting dosya yöneticisinde proje ana dizinindeki <code>rbarut33-recovery.php</code> dosyasına tanımladığınız kurtarma kodunu girin.</p><label for="recovery_code">Site sahibinin kurtarma kodu</label><input id="recovery_code" name="recovery_code" type="password" autocomplete="off" placeholder="Kurtarma kodu"></div>';
     echo '<div id="drupalKeyPanel" class="panel" hidden><b>Drupal kurulum erişim anahtarı</b><p>Bu doğrulama yalnızca RBarut33 Drupal paketine aittir. Anahtarı kopyalayıp doğrulama alanına yapıştırın.</p><label for="generated_key">Drupal erişim anahtarı</label><div class="key-row"><input class="key-field" id="generated_key" type="text" value="" readonly><button type="button" id="copyKey" class="green">Kopyala</button></div><label for="verify_key">Anahtarı doğrulayın</label><div class="key-row"><input id="verify_key" type="text" autocomplete="off" spellcheck="false" placeholder="Kopyaladığınız anahtarı buraya yapıştırın"><button type="button" id="pasteKey" class="secondary">Yapıştır</button></div><p id="keyVerifyMessage" role="status">Drupal erişim anahtarı henüz doğrulanmadı.</p></div>';
+    echo '<input type="hidden" id="packageSourceState" value="' . htmlspecialchars((string)(($_SESSION['package_source']['type']??'')), ENT_QUOTES, 'UTF-8') . '">';
+    echo '<div class="panel" id="packageSourcePanel"><b>Kurulum paketi kaynağı</b><p>Resmî paket kaynağı varsayılan olarak kullanılır. İsterseniz doğrudan ZIP bağlantısı verebilir veya cihazınızdan ZIP dosyası yükleyebilirsiniz. Bir kaynak seçildiğinde diğeri, seçili kaynak kaldırılana kadar kilitlenir.</p><label for="packageSourceUrl">Doğrudan ZIP bağlantısı (HTTPS)</label><input type="url" id="packageSourceUrl" name="package_source_url" inputmode="url" placeholder="https://ornek.com/paket.zip"><button type="button" class="secondary" id="useUrlSource">Bağlantıyı kullan</button><p class="step-help">Örnekler: https://wordpress.org/latest.zip · https://github.com/kullanici/depo/archive/refs/heads/main.zip · https://github.com/kullanici/depo/releases/download/v1/paket.zip</p><label for="packageSourceFile">Cihazınızdan ZIP dosyası yükleyin</label><input type="file" id="packageSourceFile" name="package_source_file" accept=".zip,application/zip,application/x-zip-compressed"><button type="button" class="secondary" id="useUploadSource">ZIP dosyasını kullan</button><p class="step-help">Bağlantı, doğrudan indirilebilir bir ZIP dosyasına gitmelidir; web sayfası, klasör bağlantısı veya ZIP içermeyen dosya kabul edilmez. Paket, seçtiğiniz platformla uyumlu olmalıdır. Yükleme sınırı sunucunuzun PHP dosya yükleme ayarlarına bağlıdır (araç üst sınırı 1 GiB).</p><p id="packageSourceStatus" role="status">Henüz özel kaynak seçilmedi. Resmî kaynak kullanılacak.</p><button type="button" class="danger" id="removePackageSource" hidden>Kaynağı kaldır</button></div>';
     echo '<div class="panel"><b>Kurulum</b><p>İndirmeden önce paket kaynağı kontrol edilir. İndirilen arşivin bütün dosyaları aktarım başlamadan doğrulanır; aktarım sonunda temel kurulum dosyaları yeniden kontrol edilir.</p>';
     echo '<p><strong>Yükleyici korunur.</strong> Kurulum tamamlandığında da rbarut33ak.php aynı konumda kalır; kaldırma işlemi sırasında da silinmez.</p></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="1">Geri</button><button type="button" class="next" data-next="3">Kuruluma geç</button></div></section>';
@@ -525,6 +555,45 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         cleanupButton.textContent=originalText;
       }finally{cleanupButton.disabled=false;}
     });
+    const sourceUrlInput=document.getElementById("packageSourceUrl"),sourceFileInput=document.getElementById("packageSourceFile");
+    const sourceStatus=document.getElementById("packageSourceStatus"),removeSourceButton=document.getElementById("removePackageSource");
+    const sourceInitial=document.getElementById("packageSourceState");
+    let activePackageSource=sourceInitial?sourceInitial.value:"";
+    function paintPackageSource(){
+      const locked=!!activePackageSource;
+      sourceUrlInput.disabled=locked;sourceFileInput.disabled=locked;
+      document.getElementById("useUrlSource").disabled=locked;document.getElementById("useUploadSource").disabled=locked;
+      removeSourceButton.hidden=!locked;
+      if(locked)sourceStatus.textContent=activePackageSource==="url"?"Özel ZIP bağlantısı seçili. Diğer kaynaklar kilitlendi.":"Cihazdan yüklenen ZIP seçili. Diğer kaynaklar kilitlendi.";
+      else sourceStatus.textContent="Henüz özel kaynak seçilmedi. Resmî kaynak kullanılacak.";
+    }
+    async function sourceAction(type){
+      const data=new FormData(form);data.set("action","set_package_source");data.set("package_source_type",type);
+      const button=type==="url"?document.getElementById("useUrlSource"):document.getElementById("useUploadSource");
+      button.disabled=true;
+      try{
+        const response=await fetch(location.href,{method:"POST",body:data,cache:"no-store"});
+        const result=(await response.text()).trim();
+        if(!response.ok||!result.startsWith("SUCCESS:"))throw new Error(result.replace(/^ERROR:[^:]*:/,"")||"Kaynak seçilemedi.");
+        activePackageSource=type;sourceStatus.textContent=result.replace(/^SUCCESS:[^:]*:/,"");paintPackageSource();
+        if(sourceFileInput)sourceFileInput.value="";
+      }catch(error){sourceStatus.textContent=error.message;sourceStatus.style.color="#8b1e1e";}
+      finally{button.disabled=!!activePackageSource;}
+    }
+    document.getElementById("useUrlSource").addEventListener("click",()=>{if(!sourceUrlInput.value.trim()){sourceStatus.textContent="Önce doğrudan ZIP bağlantısını girin.";return;}sourceAction("url");});
+    document.getElementById("useUploadSource").addEventListener("click",()=>{if(!sourceFileInput.files||!sourceFileInput.files.length){sourceStatus.textContent="Önce cihazınızdan bir ZIP dosyası seçin.";return;}sourceAction("upload");});
+    removeSourceButton.addEventListener("click",async()=>{
+      removeSourceButton.disabled=true;
+      try{
+        const data=new FormData(form);data.set("action","remove_package_source");
+        const response=await fetch(location.href,{method:"POST",body:data,cache:"no-store"});
+        const result=(await response.text()).trim();
+        if(!response.ok||!result.startsWith("SUCCESS:"))throw new Error(result.replace(/^ERROR:[^:]*:/,"")||"Kaynak kaldırılamadı.");
+        activePackageSource="";sourceUrlInput.value="";sourceFileInput.value="";sourceStatus.textContent=result.replace(/^SUCCESS:[^:]*:/,"");sourceStatus.style.color="#006400";paintPackageSource();
+      }catch(error){sourceStatus.textContent=error.message;sourceStatus.style.color="#8b1e1e";}
+      finally{removeSourceButton.disabled=false;}
+    });
+    paintPackageSource();
     if(initialInstalled.length){document.getElementById("preflightStatus").textContent="Kurulu platform otomatik tespit edildi.";document.getElementById("preflightChecks").innerHTML="<li>Kurulu platform: "+initialInstalled.join(", ")+"</li>";}
     else if(Object.keys(initialPartial).length){document.getElementById("preflightStatus").textContent="Önceki denemeden kalan dosyalar bulundu. "+partialSummary(initialPartial)+". Devam edildiğinde mevcut dosyalar korunacak, yalnızca eksik dosyalar eklenecek.";document.getElementById("preflightStatus").style.color="#8b1e1e";document.getElementById("preflightChecks").innerHTML="<li>Mevcut dosyalar tespit edildi; bunlar yeniden yüklenmeyecek.</li>";}
     showStep(1);
@@ -641,6 +710,61 @@ if (($_POST['action'] ?? '') === 'cleanup') {
     respond('SUCCESS:100:Kurulum aracına ait ' . $removed . ' geçici dosya temizlendi. Site dosyalarına dokunulmadı.');
 }
 
+if (($_POST['action'] ?? '') === 'set_package_source') {
+    $sourceCsrf=(string)($_POST['csrf']??'');
+    if(empty($_SESSION['install_csrf'])||!hash_equals($_SESSION['install_csrf'],$sourceCsrf))respond('ERROR:0:Oturum doğrulanamadı.',403);
+    if(!empty($_SESSION['package_source']))respond('ERROR:0:Önce seçili paketi kaldırın. Aynı anda yalnızca bir kaynak kullanılabilir.',409);
+    $sourceType=(string)($_POST['package_source_type']??'');
+    if($sourceType==='url'){
+        $url=trim((string)($_POST['package_source_url']??''));
+        try{
+            validatePublicArchiveUrl($url);
+            $probe=checkArchiveSourceBeforeDownload($url);
+            validatePublicArchiveUrl($url);
+            $_SESSION['package_source']=['type'=>'url','url'=>$url,'selected_at'=>time()];
+            respond('SUCCESS:100:ZIP bağlantısı doğrulandı. HTTP '.$probe['http'].($probe['length']>0?' · '.number_format($probe['length']).' bayt':'').' · Bu kaynak seçildi; başka kaynak seçmek için önce kaldırın.');
+        }catch(Throwable $e){respond('ERROR:0:Bağlantı doğrulanamadı: '.$e->getMessage(),400);}
+    }
+    if($sourceType==='upload'){
+        if(!isset($_FILES['package_source_file'])||!is_array($_FILES['package_source_file']))respond('ERROR:0:Önce bir ZIP dosyası seçin.',400);
+        $file=$_FILES['package_source_file'];
+        if(($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK)respond('ERROR:0:Dosya yüklenemedi. PHP upload_max_filesize ve post_max_size sınırlarını kontrol edin. Kod: '.(int)$file['error'],400);
+        $size=(int)($file['size']??0);
+        if($size<1000||$size>MAX_ARCHIVE_BYTES||!is_uploaded_file((string)($file['tmp_name']??'')))respond('ERROR:0:Dosya boyutu geçersiz veya yükleme doğrulanamadı. ZIP üst sınırı 1 GiB.',400);
+        $original=basename((string)($file['name']??'paket.zip'));
+        if(strtolower(pathinfo($original,PATHINFO_EXTENSION))!=='zip')respond('ERROR:0:Yalnızca .zip uzantılı paketler kabul edilir.',400);
+        $tempDir=realpath(sys_get_temp_dir());
+        if($tempDir===false||!is_writable($tempDir))respond('ERROR:0:Sunucunun geçici dosya dizinine yazılamıyor.',500);
+        $stored=$tempDir.DIRECTORY_SEPARATOR.'rbarut33-upload-'.bin2hex(random_bytes(12)).'.zip';
+        if(!move_uploaded_file((string)$file['tmp_name'],$stored))respond('ERROR:0:Yüklenen ZIP geçici alana kaydedilemedi.',500);
+        $zip=new ZipArchive();
+        $opened=$zip->open($stored,ZipArchive::CHECKCONS);
+        if($opened!==true||$zip->numFiles<1){if($opened===true)$zip->close();@unlink($stored);respond('ERROR:0:Yüklenen dosya geçerli veya boş olmayan bir ZIP arşivi değil.',400);}
+        for($i=0;$i<$zip->numFiles;$i++){
+            $entry=$zip->getNameIndex($i);
+            if(!is_string($entry)||$entry===''||str_contains($entry,"\0")||str_starts_with(str_replace('\\','/',$entry),'/')||preg_match('/^[A-Za-z]:/',str_replace('\\','/',$entry))||in_array('..',explode('/',str_replace('\\','/',$entry)),true)||!verifyZipEntryCrc($zip,$i)){
+                $zip->close();@unlink($stored);respond('ERROR:0:ZIP içinde güvenli olmayan yol veya bozuk dosya bulundu: '.(is_string($entry)?$entry:'bilinmeyen öğe'),400);
+            }
+        }
+        $entries=$zip->numFiles;$zip->close();
+        $_SESSION['package_source']=['type'=>'upload','path'=>$stored,'name'=>$original,'size'=>$size,'entries'=>$entries,'selected_at'=>time()];
+        respond('SUCCESS:100:'.$original.' doğrulandı ('.number_format($size).' bayt, '.$entries.' arşiv öğesi). Bu dosya seçildi; başka kaynak seçmek için önce kaldırın.');
+    }
+    respond('ERROR:0:Geçersiz kaynak türü.',400);
+}
+
+if (($_POST['action'] ?? '') === 'remove_package_source') {
+    $sourceCsrf=(string)($_POST['csrf']??'');
+    if(empty($_SESSION['install_csrf'])||!hash_equals($_SESSION['install_csrf'],$sourceCsrf))respond('ERROR:0:Oturum doğrulanamadı.',403);
+    $source=$_SESSION['package_source']??null;
+    if(is_array($source)&&($source['type']??'')==='upload'&&isset($source['path'])){
+        $tempDir=realpath(sys_get_temp_dir());$path=(string)$source['path'];
+        if($tempDir!==false&&str_starts_with($path,$tempDir.DIRECTORY_SEPARATOR.'rbarut33-upload-')&&is_file($path)&&!is_link($path))@unlink($path);
+    }
+    unset($_SESSION['package_source']);
+    respond('SUCCESS:100:Seçili kaynak kaldırıldı. Artık başka bir bağlantı veya ZIP dosyası seçebilirsiniz.');
+}
+
 if (($_POST['action'] ?? '') === 'remove') {
     $removeCsrf = (string)($_POST['csrf'] ?? '');
     if (empty($_SESSION['install_csrf']) || !hash_equals($_SESSION['install_csrf'], $removeCsrf)) {
@@ -709,6 +833,8 @@ if (empty($_SESSION['install_csrf']) || !hash_equals($_SESSION['install_csrf'], 
 }
 unset($_SESSION['install_csrf']);
 $selectedPlatform=strtolower((string)($_SESSION['selected_platform']??$_POST['selected_platform']??''));
+$packageSource=$_SESSION['package_source']??null;
+if($packageSource!==null&&!is_array($packageSource))respond('ERROR:0:Seçili paket kaynağı oturumda geçersiz.',400);
 if(!in_array($selectedPlatform,['drupal','grav','joomla','moodle','opencart','phpbb','prestashop','processwire','wordpress'],true))respond('ERROR:0:Geçersiz platform seçimi.',400);
 $installKey = (string)($_SESSION['install_key'] ?? '');
 if ($selectedPlatform === 'drupal') {
@@ -746,10 +872,30 @@ if (!extension_loaded('curl')) respond('ERROR:0:Sunucuda PHP cURL uzantısı etk
 if (!function_exists('json_decode')) respond('ERROR:0:Sunucuda JSON desteği etkin değil.', 500);
 if (!is_writable(TARGET_DIR)) respond('ERROR:0:Kurulum dizinine yazma izni yok.', 500);
 $githubSourceManifest = [];
-$githubSource = githubSourceConfig($selectedPlatform);
+$githubSource = $packageSource===null ? githubSourceConfig($selectedPlatform) : null;
+if(is_array($packageSource)&&($packageSource['type']??'')==='url'){
+    $platform['archive']=(string)($packageSource['url']??'');
+    try{validatePublicArchiveUrl($platform['archive']);}catch(Throwable $e){respond('ERROR:0:Seçili bağlantı artık geçerli değil: '.$e->getMessage(),400);}
+}
+if(is_array($packageSource)&&($packageSource['type']??'')==='upload'){
+    $uploadedSourcePath=(string)($packageSource['path']??'');
+    $tempRoot=realpath(sys_get_temp_dir());
+    if($tempRoot===false||!str_starts_with($uploadedSourcePath,$tempRoot.DIRECTORY_SEPARATOR.'rbarut33-upload-')||!is_file($uploadedSourcePath)||is_link($uploadedSourcePath)){
+        respond('ERROR:0:Seçili ZIP dosyası bulunamadı. Kaynağı kaldırıp yeniden yükleyin.',400);
+    }
+}
 progress('SOURCE', 0, 'İndirme başlamadan önce ' . $platform['label'] . ' paket kaynağı kontrol ediliyor');
 try {
-    if ($githubSource !== null) {
+    if(is_array($packageSource)&&($packageSource['type']??'')==='url'){
+        $sourceCheck=checkArchiveSourceBeforeDownload($platform['archive']);
+        validatePublicArchiveUrl($platform['archive']);
+        progress('SOURCE',100,'Özel ZIP bağlantısı erişilebilir: '.$platform['archive'].' · HTTP '.$sourceCheck['http']);
+    } elseif(is_array($packageSource)&&($packageSource['type']??'')==='upload'){
+        $uploadedZip=new ZipArchive();
+        if($uploadedZip->open($uploadedSourcePath,ZipArchive::CHECKCONS)!==true)throw new RuntimeException('Yüklenen ZIP artık açılamıyor.');
+        $uploadedCount=$uploadedZip->numFiles;$uploadedZip->close();
+        progress('SOURCE',100,'Cihazdan yüklenen ZIP paketi doğrulandı · '.$uploadedCount.' arşiv öğesi');
+    } elseif ($githubSource !== null) {
         $githubSourceManifest = fetchGithubSourceManifest($selectedPlatform);
         progress('SOURCE', 100, count($githubSourceManifest) . ' kaynak dosyası listelendi; zorunlu dosyalar ve Git nesne kayıtları doğrulandı');
     } else {
@@ -928,6 +1074,13 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
     $out = @fopen($archive, 'wb');
     if (!$out) respond('ERROR:0:Geçici ZIP dosyası oluşturulamadı.', 500);
 
+    if(is_array($packageSource)&&($packageSource['type']??'')==='upload'){
+        progress('DOWNLOAD',100,'Cihazdan yüklenen ZIP paketi çalışma alanına alınıyor');
+        if(!@copy($uploadedSourcePath,$archive))failInstall('Yüklenen ZIP çalışma alanına kopyalanamadı.',$archive);
+        clearstatcache(true,$archive);$downloadSize=(int)filesize($archive);
+        if($downloadSize<1000||$downloadSize>MAX_ARCHIVE_BYTES)failInstall('Yüklenen ZIP dosyasının boyutu geçersiz.',$archive);
+        progress('DOWNLOAD',100,round($downloadSize/1048576,1).' MB · Yerel ZIP hazır');
+    } else {
     progress('DOWNLOAD', 0, $platform['label'] . ' tam kurulum ZIP paketi indiriliyor');
     $ch = curl_init($platform['archive']);
     curl_setopt_array($ch, [
@@ -963,7 +1116,7 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
         failInstall('GitHub ZIP indirilemedi. HTTP ' . $httpCode . ' / ' . $curlError, $archive);
     }
     progress('DOWNLOAD', 100, round($downloadSize / 1048576, 1) . ' MB tamamlandı');
-
+    }
     $zip = new ZipArchive();
     $opened = $zip->open($archive, ZipArchive::CHECKCONS);
     if ($opened !== true) failInstall('İndirilen dosya geçerli bir ZIP arşivi değil.', $archive);
@@ -1158,6 +1311,11 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
     if ($archiveFailure !== '') failInstall('İndirilen paketteki bir dosya hedefe eksiksiz aktarılamadı veya CRC doğrulaması başarısız: ' . $archiveFailure, $archive);
     progress('VERIFY', 100, count($archiveExpectedFiles) . ' arşiv dosyasının tamamı boyut ve CRC ile doğrulandı');
     @unlink($archive);
+    if(is_array($packageSource)&&($packageSource['type']??'')==='upload'&&isset($packageSource['path'])){
+        $tempDir=realpath(sys_get_temp_dir());$sourcePath=(string)$packageSource['path'];
+        if($tempDir!==false&&str_starts_with($sourcePath,$tempDir.DIRECTORY_SEPARATOR.'rbarut33-upload-')&&is_file($sourcePath)&&!is_link($sourcePath))@unlink($sourcePath);
+    }
+    unset($_SESSION['package_source']);
     if ($selectedPlatform === 'prestashop') {
         $outerIndex=TARGET_DIR.DIRECTORY_SEPARATOR.'.rbarut33-new-index.php';
         if (is_file($outerIndex)) @unlink($outerIndex);
