@@ -779,13 +779,24 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
                 failInstall('Klasör oluşturulamadı: ' . $relative, $archive);
             }
         } else {
+            $preserveExisting = false;
             if (file_exists($destination)) {
                 if (!is_file($destination)) {
                     $zip->close();
                     failInstall('Hedefte dosya yerine aynı adlı klasör bulundu: ' . $relative, $archive);
                 }
-                $skippedExisting++;
-            } else {
+                clearstatcache(true, $destination);
+                $existingSize = @filesize($destination);
+                if ($existingSize !== false && $existingSize > 0) {
+                    // Mevcut ve dolu dosyalar korunur; önceki başarısız denemeden kalan boş dosyalar yeniden çıkarılır.
+                    $skippedExisting++;
+                    $preserveExisting = true;
+                } elseif (!@unlink($destination)) {
+                    $zip->close();
+                    failInstall('Önceki denemeden kalan boş dosya yenilenemedi: ' . $relative, $archive);
+                }
+            }
+            if (!$preserveExisting) {
                 $parent = dirname($destination);
                 if (!is_dir($parent) && !@mkdir($parent, 0755, true)) {
                     $zip->close();
