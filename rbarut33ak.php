@@ -104,6 +104,50 @@ function fetchGithubSourceManifest(string $platform): array {
     }
     return $manifest;
 }
+
+function checkArchiveSourceBeforeDownload(string $url): array {
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_NOBODY => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS => 5,
+        CURLOPT_CONNECTTIMEOUT => 20,
+        CURLOPT_TIMEOUT => 45,
+        CURLOPT_USERAGENT => 'RBarut33AK/1.0',
+        CURLOPT_HTTPHEADER => ['Accept: application/zip, application/octet-stream, */*'],
+    ]);
+    curl_exec($ch);
+    $error = curl_error($ch);
+    $http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $length = (int)curl_getinfo($ch, CURLINFO_CONTENT_LENGTH_DOWNLOAD);
+    curl_close($ch);
+    if ($http < 200 || $http >= 400 || $length === 0 || $length > MAX_ARCHIVE_BYTES) {
+        throw new RuntimeException('Paket kaynağı indirme öncesi doğrulanamadı (HTTP ' . $http . ', bildirilen boyut ' . $length . ' bayt).' . ($error !== '' ? ' ' . $error : ''));
+    }
+    return ['http' => $http, 'length' => $length];
+}
+
+function verifyZipEntryCrc(ZipArchive $zip, int $index): bool {
+    $stat = $zip->statIndex($index);
+    if (!is_array($stat) || !isset($stat['size'], $stat['crc'])) return false;
+    $name = $stat['name'] ?? '';
+    if (!is_string($name) || $name === '' || str_ends_with($name, '/')) return true;
+    $input = $zip->getStream($name);
+    if (!$input) return false;
+    $ctx = hash_init('crc32b');
+    $size = 0;
+    while (!feof($input)) {
+        $chunk = fread($input, 1024 * 1024);
+        if ($chunk === false) { fclose($input); return false; }
+        $size += strlen($chunk);
+        if ($chunk !== '') hash_update($ctx, $chunk);
+    }
+    fclose($input);
+    $crc = strtolower(hash_final($ctx));
+    return $size === (int)$stat['size'] && hash_equals(str_pad(strtolower(dechex((int)$stat['crc'])), 8, '0', STR_PAD_LEFT), $crc);
+}
+
 function detectPartialInstallations(): array {
     $root = rtrim(TARGET_DIR, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
     $markers = [
@@ -383,11 +427,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     
     echo '<div class="panel" id="recoveryPanel" hidden><b>Mevcut site için sahiplik doğrulaması</b><p>Hosting dosya yöneticisinde proje ana dizinindeki <code>rbarut33-recovery.php</code> dosyasına tanımladığınız kurtarma kodunu girin.</p><label for="recovery_code">Site sahibinin kurtarma kodu</label><input id="recovery_code" name="recovery_code" type="password" autocomplete="off" placeholder="Kurtarma kodu"></div>';
     echo '<div id="drupalKeyPanel" class="panel" hidden><b>Drupal kurulum erişim anahtarı</b><p>Bu doğrulama yalnızca RBarut33 Drupal paketine aittir. Anahtarı kopyalayıp doğrulama alanına yapıştırın.</p><label for="generated_key">Drupal erişim anahtarı</label><div class="key-row"><input class="key-field" id="generated_key" type="text" value="" readonly><button type="button" id="copyKey" class="green">Kopyala</button></div><label for="verify_key">Anahtarı doğrulayın</label><div class="key-row"><input id="verify_key" type="text" autocomplete="off" spellcheck="false" placeholder="Kopyaladığınız anahtarı buraya yapıştırın"><button type="button" id="pasteKey" class="secondary">Yapıştır</button></div><p id="keyVerifyMessage" role="status">Drupal erişim anahtarı henüz doğrulanmadı.</p></div>';
-    echo '<div class="panel"><b>Kurulum</b><p>Yalnızca boş yayın dizinine tam kurulum paketi aktarılır. Mevcut bir platformun üzerine yazılmaz.</p>';
+    echo '<div class="panel"><b>Kurulum</b><p>İndirmeden önce paket kaynağı kontrol edilir. İndirilen arşivin bütün dosyaları aktarım başlamadan doğrulanır; aktarım sonunda temel kurulum dosyaları yeniden kontrol edilir.</p>';
     echo '<p><strong>Yükleyici korunur.</strong> Kurulum tamamlandığında da rbarut33ak.php aynı konumda kalır; kaldırma işlemi sırasında da silinmez.</p></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="1">Geri</button><button type="button" class="next" data-next="3">Kuruluma geç</button></div></section>';
     echo '<section class="step" data-step="3"><div class="step-count">AŞAMA 3 / 4</div><p class="step-help">Kurulacak platform: <strong id="selectedPlatformStep3">Drupal</strong></p><h3>Dosyaların kontrolü ve aktarılması</h3>';
-    echo '<p>Seçilen platformun tam ZIP paketi indirilir, güvenli biçimde açılır ve temel kurulum dosyaları doğrulanır. Bu aşamada sayfayı kapatmayın.</p>';
+    echo '<p>Önce kaynak erişimi ve dosya envanteri kontrol edilir. Kontrol başarılıysa paket indirilir; arşivdeki dosyalar doğrulandıktan sonra aynı kurulum akışında hedef dizine aktarılır ve son kontroller yapılır. Bu aşamada sayfayı kapatmayın.</p>';
     echo '<div class="progress-summary" id="progressSummary"><strong id="currentProgress">Henüz başlamadı · %0</strong><span id="currentDetail">Kurulum başlatıldığında işlem durumu burada sabit olarak gösterilir.</span></div>';
     echo '<div class="stage"><span>1. Paket veya eksik dosyaları indirme</span><span class="stage-percent" id="downloadPct">%0</span></div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage"><span>2. Dosyaları hedef dizine yerleştirme</span><span class="stage-percent" id="extractPct">%0</span></div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage"><span>3. Temel dosyaları doğrulama</span><span class="stage-percent" id="verifyPct">%0</span></div><div class="track"><div class="fill" id="verifyBar"></div></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="2" id="backToOptions">Geri</button><button id="start" type="submit">Kurulumu başlat</button></div><div class="log-head"><b>İşlem kayıtları</b><button type="button" id="copyLogs" class="secondary">Hata kayıtlarını kopyala</button></div><pre id="log">Kurulum başlatılmaya hazır.</pre></section>';
@@ -635,14 +679,17 @@ if (!function_exists('json_decode')) respond('ERROR:0:Sunucuda JSON desteği etk
 if (!is_writable(TARGET_DIR)) respond('ERROR:0:Kurulum dizinine yazma izni yok.', 500);
 $githubSourceManifest = [];
 $githubSource = githubSourceConfig($selectedPlatform);
-if ($githubSource !== null) {
-    progress('VERIFY', 0, 'İndirme başlamadan önce ' . $platform['label'] . ' kaynak deposunun dosya listesi ve zorunlu dosyaları kontrol ediliyor');
-    try {
+progress('VERIFY', 0, 'İndirme başlamadan önce ' . $platform['label'] . ' paket kaynağı kontrol ediliyor');
+try {
+    if ($githubSource !== null) {
         $githubSourceManifest = fetchGithubSourceManifest($selectedPlatform);
-    } catch (Throwable $sourceError) {
-        respond('ERROR:0:Kaynak kontrolü başarısız; hiçbir paket indirilmedi. ' . $sourceError->getMessage(), 502);
+        progress('VERIFY', 100, count($githubSourceManifest) . ' kaynak dosyası listelendi; zorunlu dosyalar ve Git nesne kayıtları doğrulandı');
+    } else {
+        $sourceCheck = checkArchiveSourceBeforeDownload($platform['archive']);
+        progress('VERIFY', 100, 'Paket kaynağı erişilebilir; HTTP ' . $sourceCheck['http'] . ($sourceCheck['length'] > 0 ? ', bildirilen boyut ' . $sourceCheck['length'] . ' bayt' : ', kaynak boyutu sunucu tarafından bildirilmedi'));
     }
-    progress('VERIFY', 100, count($githubSourceManifest) . ' kaynak dosyası listelendi; zorunlu dosyalar mevcut ve kaynak kontrolü başarılı');
+} catch (Throwable $sourceError) {
+    respond('ERROR:0:Kaynak kontrolü başarısız; paket indirilmedi ve hedef dizine dokunulmadı. ' . $sourceError->getMessage(), 502);
 }
 if ($repairMode) {
 progress('DOWNLOAD', 0, 'GitHub deposundaki güncel dosya listesi alınıyor');
@@ -834,12 +881,22 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
     progress('DOWNLOAD', 100, round($downloadSize / 1048576, 1) . ' MB tamamlandı');
 
     $zip = new ZipArchive();
-    $opened = $zip->open($archive);
+    $opened = $zip->open($archive, ZipArchive::CHECKCONS);
     if ($opened !== true) failInstall('İndirilen dosya geçerli bir ZIP arşivi değil.', $archive);
     if (!$zip->numFiles) {
         $zip->close();
         failInstall('ZIP arşivi boş.', $archive);
     }
+
+    // Hedef dizine tek bir dosya yazmadan önce arşivdeki bütün dosyaların CRC ve açılmış boyutları doğrulanır.
+    for ($verifyIndex = 0; $verifyIndex < $zip->numFiles; $verifyIndex++) {
+        if (!verifyZipEntryCrc($zip, $verifyIndex)) {
+            $badEntry = $zip->getNameIndex($verifyIndex);
+            $zip->close();
+            failInstall('İndirilen pakette eksik veya bozuk dosya bulundu; hedefe aktarım başlatılmadı: ' . (is_string($badEntry) ? $badEntry : 'bilinmeyen dosya'), $archive);
+        }
+    }
+    progress('VERIFY', 100, $zip->numFiles . ' arşiv öğesinin CRC ve açılmış boyut kontrolü başarılı');
 
     $total = $zip->numFiles;
     // ZIP arşivinin tek bir üst klasörü varsa onu atla; Joomla gibi kök dizine
