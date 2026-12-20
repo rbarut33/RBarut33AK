@@ -475,18 +475,18 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     const progressTitle=document.getElementById("currentProgress"),progressDetail=document.getElementById("currentDetail");
     const actionField=document.createElement("input");actionField.type="hidden";actionField.name="action";actionField.value="install";form.appendChild(actionField);
     const platformField=document.getElementById("selected_platform"),platformModal=document.getElementById("platformConfirm");
-    let selectedPlatform=platformField.value,pendingPlatform="",keyVerified=false;
+    let selectedPlatform=platformField.value,pendingPlatform="",keyVerified=false,preflightPassed=false;
     const platformNames={drupal:"Drupal",grav:"Grav",joomla:"Joomla",moodle:"Moodle",opencart:"OpenCart",phpbb:"phpBB",prestashop:"PrestaShop",processwire:"ProcessWire",wordpress:"WordPress"};
     const initialInstalled=JSON.parse(document.getElementById("initialInstalledPlatforms").value||"[]");
     const initialPartial=JSON.parse(document.getElementById("initialPartialInstallations").value||"{}");
     function partialSummary(data){return Object.entries(data||{}).map(([name,item])=>name+": "+item.count+" mevcut dosya ("+(item.files||[]).join(", ")+")").join(" · ");}
     let installedPlatformKey="";
-    function applyInstalledState(names){const installedMap={"Drupal":"drupal","Grav":"grav","Joomla":"joomla","Moodle":"moodle","OpenCart":"opencart","phpBB":"phpbb","PrestaShop":"prestashop","WordPress":"wordpress","ProcessWire":"processwire"};installedPlatformKey=names&&names.length?installedMap[names[0]]||"":"";const warning=document.getElementById("platformWarning"),next=document.getElementById("preflightNext");warning.hidden=!(names&&names.length);document.querySelectorAll(".platform-choice").forEach(b=>{const isInstalled=b.dataset.platform===installedPlatformKey;const otherInstalled=!!installedPlatformKey&&!isInstalled;b.classList.toggle("is-disabled",otherInstalled);b.classList.toggle("is-installed",isInstalled);let mark=b.querySelector(".remove-indicator");if(isInstalled&&!mark){mark=document.createElement("span");mark.className="remove-indicator";mark.setAttribute("aria-hidden","true");mark.textContent="×";b.appendChild(mark);const hint=document.createElement("span");hint.className="remove-hint";hint.textContent="Kaldır";b.appendChild(hint);}else if(!isInstalled&&mark){mark.remove();const hint=b.querySelector(".remove-hint");if(hint)hint.remove();}b.title=isInstalled?"Kaldırmak için seçin":"";b.setAttribute("aria-label",platformNames[b.dataset.platform]+(isInstalled?" — kaldırmak için seçin":""));b.setAttribute("aria-disabled",otherInstalled?"true":"false");b.tabIndex=otherInstalled?-1:0;});next.disabled=!!installedPlatformKey;}
+    function applyInstalledState(names){const installedMap={"Drupal":"drupal","Grav":"grav","Joomla":"joomla","Moodle":"moodle","OpenCart":"opencart","phpBB":"phpbb","PrestaShop":"prestashop","WordPress":"wordpress","ProcessWire":"processwire"};installedPlatformKey=names&&names.length?installedMap[names[0]]||"":"";const warning=document.getElementById("platformWarning"),next=document.getElementById("preflightNext");warning.hidden=!(names&&names.length);document.querySelectorAll(".platform-choice").forEach(b=>{const isInstalled=b.dataset.platform===installedPlatformKey;const otherInstalled=!!installedPlatformKey&&!isInstalled;b.classList.toggle("is-disabled",otherInstalled);b.classList.toggle("is-installed",isInstalled);let mark=b.querySelector(".remove-indicator");if(isInstalled&&!mark){mark=document.createElement("span");mark.className="remove-indicator";mark.setAttribute("aria-hidden","true");mark.textContent="×";b.appendChild(mark);const hint=document.createElement("span");hint.className="remove-hint";hint.textContent="Kaldır";b.appendChild(hint);}else if(!isInstalled&&mark){mark.remove();const hint=b.querySelector(".remove-hint");if(hint)hint.remove();}b.title=isInstalled?"Kaldırmak için seçin":"";b.setAttribute("aria-label",platformNames[b.dataset.platform]+(isInstalled?" — kaldırmak için seçin":""));b.setAttribute("aria-disabled",otherInstalled?"true":"false");b.tabIndex=otherInstalled?-1:0;});next.disabled=!!installedPlatformKey||!selectedPlatform;}
     applyInstalledState(initialInstalled);
-    const platformInfo={drupal:{description:"Kullanıcının Drupal CMS paketi. Dosyalar aktarıldıktan sonra Drupal kurulum ekranı açılır.",version:"2.3.1"},wordpress:{description:"WordPress içerik yönetimi ve site yayınlama platformu.",version:"Güncel kararlı paket"},joomla:{description:"Joomla içerik yönetim sistemi.",version:"6.2.2"},processwire:{description:"ProcessWire içerik yönetim sistemi.",version:"Güncel ana dal paketi"},grav:{description:"Grav dosya tabanlı içerik ve blog platformu.",version:"Güncel kararlı paket"},phpbb:{description:"phpBB topluluk forum yazılımı.",version:"3.3.20"},prestashop:{description:"PrestaShop çevrim içi mağaza platformu.",version:"9.2.2"},opencart:{description:"OpenCart çevrim içi mağaza platformu.",version:"Güncel ana dal paketi"},moodle:{description:"Moodle öğrenme yönetim sistemi.",version:"5.3 kararlı dalı"}};function paintPlatform(){document.querySelectorAll(".platform-choice").forEach(b=>{const on=!!selectedPlatform&&b.dataset.platform===selectedPlatform;b.classList.toggle("selected",on);const name=b.querySelector(".platform-name");if(name)name.textContent=(on?"✓ ":"")+platformNames[b.dataset.platform];});["selectedPlatformStep2","selectedPlatformStep3","installedPlatformName","installedPlatformSummary"].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=platformNames[selectedPlatform]||"Henüz seçilmedi";});const info=platformInfo[selectedPlatform],panel=document.getElementById("platformInfo");if(panel){panel.hidden=!info;document.getElementById("platformInfoName").textContent=platformNames[selectedPlatform]||"";document.getElementById("platformInfoDescription").textContent=info?info.description:"";document.getElementById("platformInfoVersion").textContent=info?"Paket bilgisi: "+info.version:"";}const keyPanel=document.getElementById("drupalKeyPanel");if(keyPanel)keyPanel.hidden=selectedPlatform!=="drupal";const next=document.querySelector(".step[data-step=\"2\"] .next");if(next)next.disabled=selectedPlatform==="drupal"&&!keyVerified;}
+    const platformInfo={drupal:{description:"Kullanıcının Drupal CMS paketi. Dosyalar aktarıldıktan sonra Drupal kurulum ekranı açılır.",version:"2.3.1"},wordpress:{description:"WordPress içerik yönetimi ve site yayınlama platformu.",version:"Güncel kararlı paket"},joomla:{description:"Joomla içerik yönetim sistemi.",version:"6.2.2"},processwire:{description:"ProcessWire içerik yönetim sistemi.",version:"Güncel ana dal paketi"},grav:{description:"Grav dosya tabanlı içerik ve blog platformu.",version:"Güncel kararlı paket"},phpbb:{description:"phpBB topluluk forum yazılımı.",version:"3.3.20"},prestashop:{description:"PrestaShop çevrim içi mağaza platformu.",version:"9.2.2"},opencart:{description:"OpenCart çevrim içi mağaza platformu.",version:"Güncel ana dal paketi"},moodle:{description:"Moodle öğrenme yönetim sistemi.",version:"5.3 kararlı dalı"}};function paintPlatform(){document.querySelectorAll(".platform-choice").forEach(b=>{const on=!!selectedPlatform&&b.dataset.platform===selectedPlatform;b.classList.toggle("selected",on);const name=b.querySelector(".platform-name");if(name)name.textContent=(on?"✓ ":"")+platformNames[b.dataset.platform];});["selectedPlatformStep2","selectedPlatformStep3","installedPlatformName","installedPlatformSummary"].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=platformNames[selectedPlatform]||"Henüz seçilmedi";});const info=platformInfo[selectedPlatform],panel=document.getElementById("platformInfo");if(panel){panel.hidden=!info;document.getElementById("platformInfoName").textContent=platformNames[selectedPlatform]||"";document.getElementById("platformInfoDescription").textContent=info?info.description:"";document.getElementById("platformInfoVersion").textContent=info?"Paket bilgisi: "+info.version:"";}const keyPanel=document.getElementById("drupalKeyPanel");if(keyPanel)keyPanel.hidden=selectedPlatform!=="drupal";const next=document.querySelector(".step[data-step=\"2\"] .next");if(next)next.disabled=!selectedPlatform||!preflightPassed||(selectedPlatform==="drupal"&&!keyVerified);}
     document.querySelectorAll(".platform-choice").forEach(b=>{const choose=()=>{if(b.classList.contains("is-disabled"))return;const next=b.dataset.platform;if(installedPlatformKey){if(next!==installedPlatformKey)return;selectedPlatform=next;platformField.value=next;document.getElementById("removeConfirmPlatform").textContent=platformNames[next];showStep(5);return;}if(next===selectedPlatform)return;pendingPlatform=next;document.getElementById("platformConfirmTitle").textContent=platformNames[next]+" kurulumu yapılsın mı?";document.getElementById("platformConfirmText").textContent="Seçilen platform: "+platformNames[next]+". Devam ettiğinizde önce sunucu ve paket kontrolleri yapılacak.";platformModal.hidden=false;};b.addEventListener("click",choose);b.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose();}});});
     document.getElementById("cancelPlatformChange").addEventListener("click",()=>{pendingPlatform="";platformModal.hidden=true;});
-    document.getElementById("confirmPlatformChange").addEventListener("click",()=>{if(!pendingPlatform)return;selectedPlatform=pendingPlatform;platformField.value=selectedPlatform;pendingPlatform="";platformModal.hidden=true;paintPlatform();document.querySelector(".platform-scroll").hidden=true;document.getElementById("platformInfo").hidden=false;document.getElementById("runPreflight").hidden=false;document.getElementById("preflightChecks").hidden=false;document.getElementById("preflightStatus").hidden=false;document.getElementById("preflightChecks").innerHTML="<li>Sunucu kontrolleri başlatılıyor...</li>";document.getElementById("preflightStatus").textContent="";document.getElementById("preflightNext").disabled=true;document.getElementById("runPreflight").click();});
+    document.getElementById("confirmPlatformChange").addEventListener("click",()=>{if(!pendingPlatform)return;preflightPassed=false;selectedPlatform=pendingPlatform;platformField.value=selectedPlatform;pendingPlatform="";platformModal.hidden=true;paintPlatform();document.querySelector(".platform-scroll").hidden=true;document.getElementById("platformInfo").hidden=false;document.getElementById("runPreflight").hidden=false;document.getElementById("preflightChecks").hidden=false;document.getElementById("preflightStatus").hidden=false;document.getElementById("preflightChecks").innerHTML="<li>Sunucu kontrolleri başlatılıyor...</li>";document.getElementById("preflightStatus").textContent="";document.getElementById("preflightNext").disabled=true;document.getElementById("runPreflight").click();});
     paintPlatform();
     document.getElementById("selectNewPlatform").addEventListener("click",()=>window.location.reload());
     document.getElementById("runPreflight").addEventListener("click",async()=>{
@@ -498,14 +498,15 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         const list=document.getElementById("preflightChecks");list.innerHTML="";
         (result.checks||[]).forEach(check=>{const li=document.createElement("li");li.style.color=check[1]?"#006400":"#a00000";li.textContent=(check[1]?"✓ ":"✗ ")+check[0]+": "+check[2];list.appendChild(li);});
         applyInstalledState(result.installed_platforms||[]);
+        preflightPassed=!!result.ok;
         const partialText=partialSummary(result.partial_installations||{});
         document.getElementById("preflightStatus").textContent=result.installed_platforms&&result.installed_platforms.length?"Kurulu platform bulundu. Önce kaldırma işlemini kullanın.":(partialText?"Önceki denemeden kalan dosyalar bulundu: "+partialText+". Mevcut dosyalar korunacak, yalnızca eksik dosyalar eklenecek.":(result.ok?"Bütün ön kontroller başarılı.":"Bazı kontroller tamamlanamadı. Eksik koşulları giderip yeniden deneyin."));
         document.getElementById("preflightStatus").style.color=result.ok?"#006400":"#a00000";
-        document.getElementById("preflightNext").disabled=!result.ok;
+        document.getElementById("preflightNext").disabled=!result.ok||!selectedPlatform;
         if(result.install_key&&keyField)keyField.value=result.install_key;keyVerified=false;checkKey();
         document.getElementById("recoveryPanel").hidden=!result.recovery_required;
         if(result.recovery_required){document.getElementById("recovery_code").required=true;}
-      }catch(error){document.getElementById("preflightStatus").textContent="Kontrol yapılamadı: "+error.message;}
+      }catch(error){preflightPassed=false;document.getElementById("preflightNext").disabled=true;const step2Next=document.querySelector(".step[data-step=\"2\"] .next");if(step2Next)step2Next.disabled=true;document.getElementById("preflightStatus").textContent="Kontrol yapılamadı: "+error.message;}
       finally{button.disabled=false;button.textContent="Sunucu kontrollerini başlat";}
     });
     const legacyRemoveButton=document.getElementById("chooseRemove");if(legacyRemoveButton)legacyRemoveButton.remove();
@@ -541,11 +542,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
     function showStep(n){steps.forEach(s=>s.classList.toggle("active",Number(s.dataset.step)===n));window.scrollTo({top:0,behavior:"smooth"});}
     const keyField=document.getElementById("generated_key"),verifyField=document.getElementById("verify_key"),copyButton=document.getElementById("copyKey"),pasteButton=document.getElementById("pasteKey"),verifyMessage=document.getElementById("keyVerifyMessage");
-    function checkKey(){keyVerified=!!(keyField&&verifyField&&verifyField.value.trim()===keyField.value&&keyField.value!=="");if(verifyMessage){verifyMessage.textContent=keyVerified?"Drupal erişim anahtarı doğrulandı.":"Drupal erişim anahtarı henüz doğrulanmadı.";verifyMessage.style.color=keyVerified?"#006400":"#a00000";}const next=document.querySelector(".step[data-step=\"2\"] .next");if(next)next.disabled=selectedPlatform==="drupal"&&!keyVerified;}
+    function checkKey(){keyVerified=!!(keyField&&verifyField&&verifyField.value.trim()===keyField.value&&keyField.value!=="");if(verifyMessage){verifyMessage.textContent=keyVerified?"Drupal erişim anahtarı doğrulandı.":"Drupal erişim anahtarı henüz doğrulanmadı.";verifyMessage.style.color=keyVerified?"#006400":"#a00000";}const next=document.querySelector(".step[data-step=\"2\"] .next");if(next)next.disabled=!selectedPlatform||!preflightPassed||(selectedPlatform==="drupal"&&!keyVerified);}
     if(verifyField){verifyField.addEventListener("input",checkKey);verifyField.addEventListener("paste",()=>setTimeout(checkKey,0));}
     if(copyButton&&keyField)copyButton.addEventListener("click",async()=>{try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(keyField.value);else{keyField.focus();keyField.select();document.execCommand("copy");}copyButton.textContent="Kopyalandı";if(verifyField)verifyField.focus();}catch(e){keyField.focus();keyField.select();addLine("Anahtarı cihazınızın Kopyala komutuyla kopyalayın.");}});
     if(pasteButton&&verifyField)pasteButton.addEventListener("click",async()=>{try{if(navigator.clipboard&&window.isSecureContext)verifyField.value=await navigator.clipboard.readText();verifyField.focus();checkKey();}catch(e){verifyField.focus();}});
-    document.querySelectorAll(".next").forEach(b=>b.addEventListener("click",()=>showStep(Number(b.dataset.next))));
+    document.querySelectorAll(".next").forEach(b=>b.addEventListener("click",()=>{if(b.disabled)return;if(b.id==="preflightNext"&&(!selectedPlatform||!preflightPassed)){document.getElementById("preflightStatus").textContent="Önce bir platform seçilmeli ve sunucu kontrolleri başarıyla tamamlanmalıdır.";return;}if(b.dataset.next==="3"&&(!selectedPlatform||!preflightPassed||(selectedPlatform==="drupal"&&!keyVerified)))return;showStep(Number(b.dataset.next));}));
     document.querySelectorAll(".back").forEach(b=>b.addEventListener("click",()=>showStep(Number(b.dataset.back))));
     function addLine(s){if(log){log.textContent+=s+"\\n";log.scrollTop=log.scrollHeight;}}
     const copyLogsButton=document.getElementById("copyLogs");
@@ -949,9 +950,11 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
         for ($scan = 0; $scan < $total; $scan++) {
             $scanName = $zip->getNameIndex($scan);
             if (!is_string($scanName) || $scanName === '') continue;
-            $normalizedScanName = ltrim(str_replace('\\\\', '/', $scanName), '/');
-            if (preg_match('~^([^/]+)/system/src/Grav\\.php$~', $normalizedScanName, $match)) {
-                $archiveRootPrefix = $match[1];
+            $normalizedScanName = ltrim(str_replace('\\', '/', $scanName), '/');
+            $gravMarker = '/system/src/Grav.php';
+            $gravMarkerPosition = strrpos($normalizedScanName, $gravMarker);
+            if ($gravMarkerPosition !== false && $gravMarkerPosition + strlen($gravMarker) === strlen($normalizedScanName)) {
+                $archiveRootPrefix = substr($normalizedScanName, 0, $gravMarkerPosition + 1);
                 break;
             }
         }
@@ -988,16 +991,15 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
             $zip->close();
             failInstall('ZIP içinde güvenli olmayan mutlak dosya yolu bulundu.', $archive);
         }
+        if ($archiveRootPrefix !== '' && str_starts_with($name, $archiveRootPrefix)) {
+            $name = substr($name, strlen($archiveRootPrefix));
+        }
         $parts = explode('/', $name);
         if (in_array('..', $parts, true)) {
             $zip->close();
             failInstall('ZIP içinde güvenli olmayan dosya yolu bulundu.', $archive);
         }
-        if ($archiveRootPrefix !== '') {
-            if (($parts[0] ?? '') === $archiveRootPrefix) {
-                array_shift($parts);
-            }
-        } elseif ($stripArchiveRoot) {
+        if ($archiveRootPrefix === '' && $stripArchiveRoot) {
             if (count($parts) < 2) continue;
             array_shift($parts);
         }
@@ -1039,8 +1041,16 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
                 }
                 clearstatcache(true, $destination);
                 $existingSize = @filesize($destination);
-                if ($existingSize !== false && $existingSize > 0) {
-                    // Mevcut ve dolu dosyalar korunur; önceki başarısız denemeden kalan boş dosyalar yeniden çıkarılır.
+                $entryStat = $zip->statIndex($i);
+                $existingCrc = $existingSize !== false && $existingSize > 0 ? @hash_file('crc32b', $destination) : false;
+                $expectedExistingCrc = is_array($entryStat) && isset($entryStat['crc']) ? sprintf('%08x', (int)$entryStat['crc']) : '';
+                $existingMatches = $existingSize !== false && $existingSize > 0
+                    && is_array($entryStat) && isset($entryStat['size'])
+                    && (int)$existingSize === (int)$entryStat['size']
+                    && is_string($existingCrc) && $expectedExistingCrc !== ''
+                    && hash_equals($expectedExistingCrc, strtolower($existingCrc));
+                if ($existingMatches) {
+                    // Yalnızca arşivdeki boyut ve CRC ile eşleşen mevcut dosyalar korunur.
                     $skippedExisting++;
                     $preserveExisting = true;
                 } elseif (!@unlink($destination)) {
