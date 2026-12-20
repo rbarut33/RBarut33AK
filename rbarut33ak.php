@@ -139,7 +139,7 @@ function runPreflight(): array {
         $networkOk = $http >= 200 && $http < 400;
         $networkDetail = $networkOk ? 'GitHub bağlantısı başarılı (HTTP ' . $http . ')' : 'HTTP ' . $http . ($networkError !== '' ? ' — ' . $networkError : '');
     }
-    $checks[] = ['GitHub bağlantı testi', $networkOk, $networkDetail];
+    $checks[] = ['Paket indirme kaynağı bağlantı testi', $networkOk, $networkDetail];
 
     $ok = true;
     foreach ($checks as $check) if (!$check[1]) $ok = false;
@@ -872,5 +872,6 @@ if ($selectedPlatform === 'dropall') {
     // Yükleyici hiçbir platform kurulumunda silinmez veya taşınmaz.
     if(!@rename($stagedIndex,TARGET_DIR.DIRECTORY_SEPARATOR.'index.php'))failInstall('Platformun ana index.php dosyası yerleştirilemedi.');
 }
+if ($selectedPlatform === 'moodle') progress('DONE',100,'Moodle veri dizini yayın dizini dışında hazırlandı: '.$moodleDataDir);
 progress('DONE',100,$platform['label'].' dosyaları yerleştirildi. Yeni eklenen: '.$addedFiles.', mevcut olduğu için korunan: '.$skippedExisting);
 respond('SUCCESS:100:'.$platform['label'].' kuruldu. Kurulum aracı rbarut33ak.php aynı konumda korundu.');
