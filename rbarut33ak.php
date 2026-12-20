@@ -493,10 +493,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     @keyframes appear{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:none}}
     @media(max-width:520px){body{width:100%;margin:0;padding:16px 12px}.panel,.mode-card{padding:12px}.actions{gap:8px}.actions button,.mode-choice button{padding:10px 7px;font-size:14px}}
     </style></head><body>';
-    echo '<header class="brand-header"><img src="https://raw.githubusercontent.com/rbarut33/RBarut33-tema/main/assets/img/logo.png" alt="RB"><span>Aktarma ve Kurulum</span></header>';
+    echo '<header class="brand-header" id="brandHeader"><img src="https://raw.githubusercontent.com/rbarut33/RBarut33-tema/main/assets/img/logo.png" alt="RB"><span>Aktarma ve Kurulum</span></header>';
 
-    echo '<form id="installer" autocomplete="off" enctype="multipart/form-data"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '"><input type="hidden" id="selected_platform" name="selected_platform" value=""><input type="hidden" id="initialInstalledPlatforms" value="' . $initialInstalledJson . '"><input type="hidden" id="initialPartialInstallations" value="' . $initialPartialJson . '">';
-    echo '<section class="step active" data-step="1"><div class="source-toolbar" id="packageSourceToolbar"><input type="hidden" id="packageSourceState" value="' . htmlspecialchars((string)(($_SESSION['package_source']['type']??'')), ENT_QUOTES, 'UTF-8') . '"><button type="button" class="source-upload-trigger" id="choosePackageFile" aria-label="Cihazdan ZIP dosyası seç" title="Cihazdan ZIP dosyası seç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><input type="url" id="packageSourceUrl" name="package_source_url" inputmode="url" placeholder="ZIP bağlantısını buraya yapıştırın" aria-label="Doğrudan ZIP bağlantısı (HTTPS)"><input type="file" id="packageSourceFile" name="package_source_file" accept=".zip,application/zip,application/x-zip-compressed" hidden><button type="button" id="useUrlSource" hidden>Bağlantıyı kullan</button><button type="button" id="useUploadSource" hidden>ZIP dosyasını kullan</button><p id="packageSourceStatus" class="source-status" role="status">Henüz özel kaynak seçilmedi. Resmî kaynak kullanılacak.</p><button type="button" class="danger source-remove-button" id="removePackageSource" hidden>Kaynağı kaldır</button></div><div class="platform-scroll"><div id="platformList">
+    echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '"><input type="hidden" id="selected_platform" name="selected_platform" value=""><input type="hidden" id="initialInstalledPlatforms" value="' . $initialInstalledJson . '"><input type="hidden" id="initialPartialInstallations" value="' . $initialPartialJson . '">';
+    echo '<section class="step active" data-step="1"><div class="platform-scroll"><div id="platformList">
 <div class="platform-group"><h4>CMS</h4><div class="platform-list">
 <div class="platform-choice" role="button" tabindex="0" data-platform="wordpress"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=wordpress.org&amp;sz=128" alt="WordPress logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">WordPress</span></div>
 <div class="platform-choice" role="button" tabindex="0" data-platform="drupal"><img class="platform-icon" src="https://cdn.simpleicons.org/drupal/0678BE" alt="Drupal logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">Drupal</span></div>
@@ -617,52 +617,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       }
     });
     document.getElementById("reloadAfterCleanup").addEventListener("click",()=>window.location.reload());
-    const sourceUrlInput=document.getElementById("packageSourceUrl"),sourceFileInput=document.getElementById("packageSourceFile");
-    const sourceStatus=document.getElementById("packageSourceStatus"),removeSourceButton=document.getElementById("removePackageSource");
-    const choosePackageFile=document.getElementById("choosePackageFile");
-    const sourceInitial=document.getElementById("packageSourceState");
-    let activePackageSource=sourceInitial?sourceInitial.value:"";
-    function paintPackageSource(){
-      const locked=!!activePackageSource;
-      sourceUrlInput.disabled=locked;sourceFileInput.disabled=locked;choosePackageFile.disabled=locked;
-      document.getElementById("useUrlSource").disabled=locked;document.getElementById("useUploadSource").disabled=locked;
-      removeSourceButton.hidden=!locked;
-      removeSourceButton.textContent=activePackageSource==="url"?"URL bağlantısını kaldır":"Yüklenen dosyayı kaldır";
-      if(locked)sourceStatus.textContent=activePackageSource==="url"?"Özel ZIP bağlantısı seçili. Diğer kaynaklar kilitlendi.":"Cihazdan yüklenen ZIP seçili. Diğer kaynaklar kilitlendi.";
-      else sourceStatus.textContent="Henüz özel kaynak seçilmedi. Resmî kaynak kullanılacak.";
-    }
-    async function sourceAction(type){
-      const data=new FormData(form);data.set("action","set_package_source");data.set("package_source_type",type);
-      const button=type==="url"?document.getElementById("useUrlSource"):document.getElementById("useUploadSource");
-      button.disabled=true;
-      try{
-        const response=await fetch(location.href,{method:"POST",body:data,cache:"no-store"});
-        const result=(await response.text()).trim();
-        if(!response.ok||!result.startsWith("SUCCESS:"))throw new Error(result.replace(/^ERROR:[^:]*:/,"")||"Kaynak seçilemedi.");
-        activePackageSource=type;sourceStatus.textContent=result.replace(/^SUCCESS:[^:]*:/,"");paintPackageSource();
-        if(sourceFileInput)sourceFileInput.value="";
-      }catch(error){sourceStatus.textContent=error.message;sourceStatus.style.color="#8b1e1e";}
-      finally{button.disabled=!!activePackageSource;}
-    }
-    choosePackageFile.addEventListener("click",()=>{if(!activePackageSource)sourceFileInput.click();});
-    sourceFileInput.addEventListener("change",()=>{if(sourceFileInput.files&&sourceFileInput.files.length)sourceAction("upload");});
-    sourceUrlInput.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();if(!activePackageSource&&sourceUrlInput.value.trim())sourceAction("url");}});
+    // Özel ZIP bağlantısı ve cihazdan dosya seçimi arayüzü kaldırıldı; platformun resmî paketi kullanılır.
 
-
-    document.getElementById("useUrlSource").addEventListener("click",()=>{if(!sourceUrlInput.value.trim()){sourceStatus.textContent="Önce doğrudan ZIP bağlantısını girin.";return;}sourceAction("url");});
-    document.getElementById("useUploadSource").addEventListener("click",()=>{if(!sourceFileInput.files||!sourceFileInput.files.length){sourceStatus.textContent="Önce cihazınızdan bir ZIP dosyası seçin.";return;}sourceAction("upload");});
-    removeSourceButton.addEventListener("click",async()=>{
-      removeSourceButton.disabled=true;
-      try{
-        const data=new FormData(form);data.set("action","remove_package_source");
-        const response=await fetch(location.href,{method:"POST",body:data,cache:"no-store"});
-        const result=(await response.text()).trim();
-        if(!response.ok||!result.startsWith("SUCCESS:"))throw new Error(result.replace(/^ERROR:[^:]*:/,"")||"Kaynak kaldırılamadı.");
-        activePackageSource="";sourceUrlInput.value="";sourceFileInput.value="";sourceStatus.textContent=result.replace(/^SUCCESS:[^:]*:/,"");sourceStatus.style.color="#006400";paintPackageSource();
-      }catch(error){sourceStatus.textContent=error.message;sourceStatus.style.color="#8b1e1e";}
-      finally{removeSourceButton.disabled=false;}
-    });
-    paintPackageSource();
     if(initialInstalled.length){document.getElementById("preflightStatus").textContent="Kurulu platform otomatik tespit edildi.";document.getElementById("preflightChecks").innerHTML="<li>Kurulu platform: "+initialInstalled.join(", ")+"</li>";}
     else if(Object.keys(initialPartial).length){document.getElementById("preflightStatus").textContent="Önceki denemeden kalan dosyalar bulundu. "+partialSummary(initialPartial)+". Devam edildiğinde mevcut dosyalar korunacak, yalnızca eksik dosyalar eklenecek.";document.getElementById("preflightStatus").style.color="#8b1e1e";document.getElementById("preflightChecks").innerHTML="<li>Mevcut dosyalar tespit edildi; bunlar yeniden yüklenmeyecek.</li>";}
     showStep(1);
@@ -693,7 +649,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     const stageNames={SOURCE:"Paket kaynağı ve bağlantı kontrolü",DOWNLOAD:"Paket veya eksik dosyalar indiriliyor",EXTRACT:"Dosyalar hedef dizine yerleştiriliyor",VERIFY:"Temel dosyalar doğrulanıyor",ARCHIVE:"İndirilen arşivin bütünlüğü kontrol ediliyor",DONE:"Kurulum tamamlandı"};
     function updateProgress(stage,pct,detail){const value=Math.max(0,Math.min(100,pct));let total=null,phase="";if(stage==="DOWNLOAD"){total=value/3;phase="1/3 · Paket veya eksik dosyaları indirme";}else if(stage==="EXTRACT"){total=100/3+value/3;phase="2/3 · Dosyaları hedef dizine yerleştirme";}else if(stage==="VERIFY"){total=200/3+value/3;phase="3/3 · Temel dosyaları doğrulama";}else if(stage==="DONE"){total=100;phase="Tamamlandı";}if(total!==null){const shown=Math.max(0,Math.min(100,Math.floor(total)));if(overallProgressBar)overallProgressBar.style.width=shown+"%";if(overallProgressPct)overallProgressPct.textContent="%"+shown;if(currentStage)currentStage.textContent=phase;const track=overallProgressBar?overallProgressBar.parentElement:null;if(track)track.setAttribute("aria-valuenow",String(shown));if(progressTitle)progressTitle.textContent="Kurulum ilerlemesi · %"+shown;}else if(progressTitle){progressTitle.textContent=(stageNames[stage]||stage)+" · işlem kontrol ediliyor";}if(progressDetail)progressDetail.textContent=detail||"İşlem sürüyor.";}
 
-    function showStep(n){steps.forEach(s=>s.classList.toggle("active",Number(s.dataset.step)===n));window.scrollTo({top:0,behavior:"smooth"});}
+    function showStep(n){steps.forEach(s=>s.classList.toggle("active",Number(s.dataset.step)===n));const header=document.getElementById("brandHeader");if(header)header.hidden=n!==1;window.scrollTo({top:0,behavior:"smooth"});}
     const keyField=document.getElementById("generated_key"),verifyField=document.getElementById("verify_key"),copyButton=document.getElementById("copyKey"),pasteButton=document.getElementById("pasteKey"),verifyMessage=document.getElementById("keyVerifyMessage");
     function checkKey(){keyVerified=!!(keyField&&verifyField&&verifyField.value.trim()===keyField.value&&keyField.value!=="");if(verifyMessage){verifyMessage.textContent=keyVerified?"Drupal erişim anahtarı doğrulandı.":"Drupal erişim anahtarı henüz doğrulanmadı.";verifyMessage.style.color=keyVerified?"#006400":"#a00000";}const next=document.querySelector(".step[data-step=\"2\"] .next");if(next)next.disabled=!selectedPlatform||!preflightPassed||(selectedPlatform==="drupal"&&!keyVerified);}
     if(verifyField){verifyField.addEventListener("input",checkKey);verifyField.addEventListener("paste",()=>setTimeout(checkKey,0));}
