@@ -339,7 +339,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         if(!response.body)throw new Error("Sunucu ilerleme akışını desteklemiyor.");
         const reader=response.body.getReader(),decoder=new TextDecoder();let pending="",done=false,idleTimer=null;
         const readChunk=()=>Promise.race([reader.read(),new Promise((_,reject)=>{idleTimer=setTimeout(()=>reject(new Error("Sunucu 60 saniyedir ilerleme bilgisi göndermedi. Temizleme bağlantısı zaman aşımına uğradı; sayfayı yenileyip dosyaların durumunu yeniden kontrol edin.")),60000);})]).finally(()=>{if(idleTimer!==null)clearTimeout(idleTimer);});
-        while(true){let part;try{part=await readChunk();}catch(streamError){controller.abort();try{await reader.cancel();}catch(ignore){}throw streamError;}if(part.done)break;pending+=decoder.decode(part.value,{stream:true});const rows=pending.split("\\\\n");pending=rows.pop();
+        while(true){let part;try{part=await readChunk();}catch(streamError){controller.abort();try{await reader.cancel();}catch(ignore){}throw streamError;}if(part.done)break;pending+=decoder.decode(part.value,{stream:true});const rows=pending.split("\\n");pending=rows.pop();
           for(const row of rows){if(!row)continue;logBox.textContent+=row+"\\n";logBox.scrollTop=logBox.scrollHeight;
             if(row.startsWith("REMOVE:")){const bits=row.split(":"),pct=Math.max(0,Math.min(100,Number(bits[1])||0));title.textContent="Temizleniyor... %"+pct;detail.textContent=bits.slice(2).join(":");bar.style.width=pct+"%";}
             if(row.startsWith("SUCCESS:"))done=true;
@@ -435,7 +435,7 @@ if (($_POST['action'] ?? '') === 'remove') {
         respond('ERROR:0:Güvenlik doğrulaması başarısız. Yalnızca yayın dizinindeki içerik kaldırılabilir.', 403);
     }
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
-    echo "REMOVE:0:Temizlenecek dosya ve klasörler taranıyor.\\n";
+    echo "REMOVE:0:Temizlenecek dosya ve klasörler taranıyor.\n";
     @ob_flush(); flush();
     $items = [];
     $collect = static function(string $path) use (&$collect, &$items): void {
