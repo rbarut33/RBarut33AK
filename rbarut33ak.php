@@ -13,7 +13,7 @@ $PLATFORMS = [
 'drupal'=>['label'=>'Drupal','archive'=>'https://github.com/rbarut33/RBarut33-DropAll/archive/refs/heads/package.zip','home'=>'/'],
 'grav'=>['label'=>'Grav','archive'=>'https://getgrav.org/download/core/grav-admin/latest','home'=>'/'],
 'joomla'=>['label'=>'Joomla','archive'=>'https://downloads.joomla.org/cms/joomla6/6-2-2/Joomla_6-2-2-Stable-Full_Package.zip?format=zip','home'=>'/'],
-'moodle'=>['label'=>'Moodle','archive'=>'https://download.moodle.org/download.php/direct/stable503/moodle-latest-503.zip','home'=>'/'],
+'moodle'=>['label'=>'Moodle','archive'=>'https://download.moodle.org/download.php/stable503/moodle-latest-503.zip','home'=>'/'],
 'opencart'=>['label'=>'OpenCart','archive'=>'https://github.com/opencart/opencart/archive/refs/heads/master.zip','home'=>'/'],
 'phpbb'=>['label'=>'phpBB','archive'=>'https://download.phpbb.com/pub/release/3.3/3.3.20/phpBB-3.3.20.zip','home'=>'/'],
 'prestashop'=>['label'=>'PrestaShop','archive'=>'https://assets.prestashop3.com/dst/edition/corporate/9.2.2-1.0/prestashop_edition_classic_version_9.2.2-1.0.zip?source=rbarut33ak','home'=>'/'],
@@ -1193,7 +1193,7 @@ foreach ($required as $index => $file) {
     progress('VERIFY', (int)floor((($index + 1) / count($required)) * 100), ($index + 1) . ' / ' . count($required) . ' temel dosya doğrulandı');
 }
 
-progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedFiles . ' — mevcut olduğu için korunan: ' . $skippedExisting);
+progress('INFO', 100, 'Aktarım ve temel dosya doğrulaması tamamlandı. Yeni eklenen: ' . $addedFiles . ' — mevcut olduğu için korunan: ' . $skippedExisting);
 
 if ($selectedPlatform === 'drupal') {
     // Drupal paketinin kendi kurulum erişim koruması.
