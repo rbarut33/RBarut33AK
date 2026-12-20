@@ -444,6 +444,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     .cleanup-inventory-empty{color:#006400;font-weight:700}
     .source-toolbar{position:relative;display:flex;align-items:center;gap:8px;width:100%;margin:0 0 12px;padding:9px;border:1px solid #e8c98a;border-radius:10px;background:#fffaf0;flex-wrap:wrap}
     .source-toolbar input[type=url]{flex:1;min-width:0;width:auto;margin:0;min-height:44px;padding:9px 11px;font:14px Arial,sans-serif}
+    #packageSourceFile{display:none!important}
     .source-upload-trigger,.source-help-trigger{display:grid;place-items:center;flex:none;width:44px;height:44px;min-height:44px;margin:0;padding:9px;border-radius:8px}
     .source-upload-trigger{background:#006400}
     .source-upload-trigger svg{width:23px;height:23px}
