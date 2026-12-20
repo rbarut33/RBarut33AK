@@ -435,6 +435,21 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     .mode-choice button{min-height:48px;margin:0}
     .mode-card{border:1px solid #e8c98a;border-radius:12px;background:#fffaf0;padding:16px;margin:12px 0}
     .mode-card p{margin-bottom:0;color:#51483f}
+    .source-toolbar{position:relative;display:flex;align-items:center;gap:8px;width:100%;margin:0 0 12px;padding:9px;border:1px solid #e8c98a;border-radius:10px;background:#fffaf0;flex-wrap:wrap}
+    .source-toolbar input[type=url]{flex:1;min-width:0;width:auto;margin:0;min-height:44px;padding:9px 11px;font:14px Arial,sans-serif}
+    .source-upload-trigger,.source-help-trigger{display:grid;place-items:center;flex:none;width:44px;height:44px;min-height:44px;margin:0;padding:9px;border-radius:8px}
+    .source-upload-trigger{background:#006400}
+    .source-upload-trigger svg{width:23px;height:23px}
+    .source-help-trigger{width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;background:#6c6259;font:700 18px Arial,sans-serif}
+    .source-help-popover{position:absolute;z-index:20;top:calc(100% + 7px);right:0;width:min(calc(100vw - 48px),390px);padding:13px 14px;border:1px solid #d9c49c;border-radius:10px;background:#fffdf7;box-shadow:0 8px 24px rgba(40,25,15,.18);font:13px/1.45 Arial,sans-serif;color:#29231f}
+    .source-help-popover[hidden]{display:none}
+    .source-help-popover strong{display:block;color:#800020;font-size:14px;margin-bottom:6px}
+    .source-help-popover ul{padding-left:18px;margin:6px 0 9px}
+    .source-help-popover li{margin:4px 0}
+    .source-help-popover p{margin:7px 0}
+    .source-help-page-tag{display:block;margin-top:8px;padding-top:7px;border-top:1px solid #eadfc8;color:#665b50;font-size:11px}
+    .source-status{flex:1 0 100%;margin:0;padding:2px 3px;font-size:12px;color:#665b50}
+    .source-remove-button{flex:none;width:auto;min-height:34px;margin:0;padding:7px 10px;font-size:12px}
     .platform-scroll{width:100%;overflow:visible;padding:0}
     #platformList{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%;min-width:0}
     .platform-group{margin:0;min-width:0}.platform-group h4{margin:0 0 8px;color:#800020;font-size:14px;line-height:1.2;text-align:center;white-space:nowrap}
@@ -475,7 +490,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<header class="brand-header"><img src="https://raw.githubusercontent.com/rbarut33/RBarut33-tema/main/assets/img/logo.png" alt="RB"><span>Aktarma ve Kurulum</span></header>';
 
     echo '<form id="installer" autocomplete="off" enctype="multipart/form-data"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '"><input type="hidden" id="selected_platform" name="selected_platform" value=""><input type="hidden" id="initialInstalledPlatforms" value="' . $initialInstalledJson . '"><input type="hidden" id="initialPartialInstallations" value="' . $initialPartialJson . '">';
-    echo '<section class="step active" data-step="1"><div class="platform-warning" id="platformWarning" hidden>Yükleme yapabilmek için öncelikle yüklü olan sistemi kaldırmanız gerekiyor.</div><div class="platform-scroll"><div id="platformList">
+    echo '<section class="step active" data-step="1"><div class="source-toolbar" id="packageSourceToolbar"><input type="hidden" id="packageSourceState" value="' . htmlspecialchars((string)(($_SESSION['package_source']['type']??'')), ENT_QUOTES, 'UTF-8') . '"><button type="button" class="source-upload-trigger" id="choosePackageFile" aria-label="Cihazdan ZIP dosyası seç" title="Cihazdan ZIP dosyası seç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><input type="url" id="packageSourceUrl" name="package_source_url" inputmode="url" placeholder="ZIP bağlantısını buraya yapıştırın" aria-label="Doğrudan ZIP bağlantısı (HTTPS)"><button type="button" class="source-help-trigger" id="packageSourceHelpButton" aria-label="Kabul edilen bağlantı türleri hakkında bilgi" aria-expanded="false" aria-controls="packageSourceHelp">?</button><div class="source-help-popover" id="packageSourceHelp" role="note" hidden><strong>Kabul edilen paket kaynakları</strong><ul><li>HTTPS üzerinden doğrudan indirilebilen ZIP dosyaları.</li><li>GitHub dal arşivleri: <code>/archive/refs/heads/main.zip</code> gibi.</li><li>GitHub Releases içindeki doğrudan ZIP varlık bağlantıları.</li><li>WordPress.org ve diğer platformların resmî ZIP paket bağlantıları.</li></ul><p>Bağlantı bir web sayfasına, depo ana sayfasına veya klasöre değil, ZIP dosyasının kendisine gitmelidir. Paket, seçtiğiniz platformla uyumlu olmalıdır. Yerel ağ ve özel IP adresleri kabul edilmez.</p><p>Dosya yükleme üst sınırı araçta 1 GiB'tır; hosting PHP ayarları daha düşük sınır uygulayabilir.</p><span class="source-help-page-tag">WordPress açıklama sayfası etiketi: <code>kurulum-paketi-kaynaklari</code></span></div><input type="file" id="packageSourceFile" name="package_source_file" accept=".zip,application/zip,application/x-zip-compressed" hidden><button type="button" id="useUrlSource" hidden>Bağlantıyı kullan</button><button type="button" id="useUploadSource" hidden>ZIP dosyasını kullan</button><p id="packageSourceStatus" class="source-status" role="status">Henüz özel kaynak seçilmedi. Resmî kaynak kullanılacak.</p><button type="button" class="danger source-remove-button" id="removePackageSource" hidden>Kaynağı kaldır</button></div><div class="platform-warning" id="platformWarning" hidden>Yükleme yapabilmek için öncelikle yüklü olan sistemi kaldırmanız gerekiyor.</div><div class="platform-scroll"><div id="platformList">
 <div class="platform-group"><h4>CMS</h4><div class="platform-list">
 <div class="platform-choice" role="button" tabindex="0" data-platform="wordpress"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=wordpress.org&amp;sz=128" alt="WordPress logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">WordPress</span></div>
 <div class="platform-choice" role="button" tabindex="0" data-platform="drupal"><img class="platform-icon" src="https://cdn.simpleicons.org/drupal/0678BE" alt="Drupal logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">Drupal</span></div>
@@ -493,8 +508,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     
     echo '<div class="panel" id="recoveryPanel" hidden><b>Mevcut site için sahiplik doğrulaması</b><p>Hosting dosya yöneticisinde proje ana dizinindeki <code>rbarut33-recovery.php</code> dosyasına tanımladığınız kurtarma kodunu girin.</p><label for="recovery_code">Site sahibinin kurtarma kodu</label><input id="recovery_code" name="recovery_code" type="password" autocomplete="off" placeholder="Kurtarma kodu"></div>';
     echo '<div id="drupalKeyPanel" class="panel" hidden><b>Drupal kurulum erişim anahtarı</b><p>Bu doğrulama yalnızca RBarut33 Drupal paketine aittir. Anahtarı kopyalayıp doğrulama alanına yapıştırın.</p><label for="generated_key">Drupal erişim anahtarı</label><div class="key-row"><input class="key-field" id="generated_key" type="text" value="" readonly><button type="button" id="copyKey" class="green">Kopyala</button></div><label for="verify_key">Anahtarı doğrulayın</label><div class="key-row"><input id="verify_key" type="text" autocomplete="off" spellcheck="false" placeholder="Kopyaladığınız anahtarı buraya yapıştırın"><button type="button" id="pasteKey" class="secondary">Yapıştır</button></div><p id="keyVerifyMessage" role="status">Drupal erişim anahtarı henüz doğrulanmadı.</p></div>';
-    echo '<input type="hidden" id="packageSourceState" value="' . htmlspecialchars((string)(($_SESSION['package_source']['type']??'')), ENT_QUOTES, 'UTF-8') . '">';
-    echo '<div class="panel" id="packageSourcePanel"><b>Kurulum paketi kaynağı</b><p>Resmî paket kaynağı varsayılan olarak kullanılır. İsterseniz doğrudan ZIP bağlantısı verebilir veya cihazınızdan ZIP dosyası yükleyebilirsiniz. Bir kaynak seçildiğinde diğeri, seçili kaynak kaldırılana kadar kilitlenir.</p><label for="packageSourceUrl">Doğrudan ZIP bağlantısı (HTTPS)</label><input type="url" id="packageSourceUrl" name="package_source_url" inputmode="url" placeholder="https://ornek.com/paket.zip"><button type="button" class="secondary" id="useUrlSource">Bağlantıyı kullan</button><p class="step-help">Örnekler: https://wordpress.org/latest.zip · https://github.com/kullanici/depo/archive/refs/heads/main.zip · https://github.com/kullanici/depo/releases/download/v1/paket.zip</p><label for="packageSourceFile">Cihazınızdan ZIP dosyası yükleyin</label><input type="file" id="packageSourceFile" name="package_source_file" accept=".zip,application/zip,application/x-zip-compressed"><button type="button" class="secondary" id="useUploadSource">ZIP dosyasını kullan</button><p class="step-help">Bağlantı, doğrudan indirilebilir bir ZIP dosyasına gitmelidir; web sayfası, klasör bağlantısı veya ZIP içermeyen dosya kabul edilmez. Paket, seçtiğiniz platformla uyumlu olmalıdır. Yükleme sınırı sunucunuzun PHP dosya yükleme ayarlarına bağlıdır (araç üst sınırı 1 GiB).</p><p id="packageSourceStatus" role="status">Henüz özel kaynak seçilmedi. Resmî kaynak kullanılacak.</p><button type="button" class="danger" id="removePackageSource" hidden>Kaynağı kaldır</button></div>';
+    echo '<div class="panel" id="packageSourcePanel"><b>Kurulum paketi kaynağı</b><p>Resmî paket kaynağı varsayılan olarak kullanılır. İlk aşamadaki yükleme simgesinden cihazınızdaki ZIP dosyasını seçebilir veya yanındaki alana doğrudan ZIP bağlantısını yapıştırabilirsiniz. Özel kaynaklardan yalnızca biri etkin olabilir; seçili kaynak kaldırılana kadar diğer kaynak kilitli kalır.</p></div>';
     echo '<div class="panel"><b>Kurulum</b><p>İndirmeden önce paket kaynağı kontrol edilir. İndirilen arşivin bütün dosyaları aktarım başlamadan doğrulanır; aktarım sonunda temel kurulum dosyaları yeniden kontrol edilir.</p>';
     echo '<p><strong>Yükleyici korunur.</strong> Kurulum tamamlandığında da rbarut33ak.php aynı konumda kalır; kaldırma işlemi sırasında da silinmez.</p></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="1">Geri</button><button type="button" class="next" data-next="3">Kuruluma geç</button></div></section>';
@@ -567,11 +581,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     });
     const sourceUrlInput=document.getElementById("packageSourceUrl"),sourceFileInput=document.getElementById("packageSourceFile");
     const sourceStatus=document.getElementById("packageSourceStatus"),removeSourceButton=document.getElementById("removePackageSource");
+    const choosePackageFile=document.getElementById("choosePackageFile"),sourceHelpButton=document.getElementById("packageSourceHelpButton"),sourceHelp=document.getElementById("packageSourceHelp");
     const sourceInitial=document.getElementById("packageSourceState");
     let activePackageSource=sourceInitial?sourceInitial.value:"";
     function paintPackageSource(){
       const locked=!!activePackageSource;
-      sourceUrlInput.disabled=locked;sourceFileInput.disabled=locked;
+      sourceUrlInput.disabled=locked;sourceFileInput.disabled=locked;choosePackageFile.disabled=locked;sourceHelpButton.disabled=false;
       document.getElementById("useUrlSource").disabled=locked;document.getElementById("useUploadSource").disabled=locked;
       removeSourceButton.hidden=!locked;
       removeSourceButton.textContent=activePackageSource==="url"?"URL bağlantısını kaldır":"Yüklenen dosyayı kaldır";
@@ -591,6 +606,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       }catch(error){sourceStatus.textContent=error.message;sourceStatus.style.color="#8b1e1e";}
       finally{button.disabled=!!activePackageSource;}
     }
+    choosePackageFile.addEventListener("click",()=>{if(!activePackageSource)sourceFileInput.click();});
+    sourceFileInput.addEventListener("change",()=>{if(sourceFileInput.files&&sourceFileInput.files.length)sourceAction("upload");});
+    sourceUrlInput.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();if(!activePackageSource&&sourceUrlInput.value.trim())sourceAction("url");}});
+    sourceHelpButton.addEventListener("click",()=>{const open=sourceHelp.hidden;sourceHelp.hidden=!open;sourceHelpButton.setAttribute("aria-expanded",String(open));});
+    document.addEventListener("click",event=>{if(!sourceHelp.contains(event.target)&&!sourceHelpButton.contains(event.target)){sourceHelp.hidden=true;sourceHelpButton.setAttribute("aria-expanded","false");}});
     document.getElementById("useUrlSource").addEventListener("click",()=>{if(!sourceUrlInput.value.trim()){sourceStatus.textContent="Önce doğrudan ZIP bağlantısını girin.";return;}sourceAction("url");});
     document.getElementById("useUploadSource").addEventListener("click",()=>{if(!sourceFileInput.files||!sourceFileInput.files.length){sourceStatus.textContent="Önce cihazınızdan bir ZIP dosyası seçin.";return;}sourceAction("upload");});
     removeSourceButton.addEventListener("click",async()=>{
