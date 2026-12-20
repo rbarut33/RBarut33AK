@@ -47,6 +47,17 @@ function gitBlobSha1File(string $path): string|false {
     return hash_final($context);
 }
 
+function verifyExtractedArchiveManifest(array $manifest): string {
+    foreach ($manifest as $relative => $expected) {
+        $path = TARGET_DIR . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
+        clearstatcache(true, $path);
+        if (!is_file($path) || (int)@filesize($path) !== (int)$expected['size']) return (string)$relative;
+        $crc = @hash_file('crc32b', $path);
+        if (!is_string($crc) || !hash_equals((string)$expected['crc'], strtolower($crc))) return (string)$relative;
+    }
+    return '';
+}
+
 function fetchGithubSourceManifest(string $platform): array {
     $source = githubSourceConfig($platform);
     if ($source === null) return [];
@@ -877,6 +888,7 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
         }
         progress('VERIFY', 100, count($githubSourceManifest) . ' kaynak dosyasının tamamı indirilen pakette bulundu ve boyutları eşleşti');
     }
+    $archiveExpectedFiles = [];
     $lastExtractPct = -1;
     $addedFiles = 0;
     $skippedExisting = 0;
@@ -913,6 +925,12 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
         $destination = TARGET_DIR . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
         $isDirectory = str_ends_with($name, '/');
         if (!$isDirectory && $relative === 'index.php' && $selectedPlatform === 'drupal') continue;
+        $verifyRelative = (!$isDirectory && $relative === 'index.php' && $selectedPlatform !== 'drupal') ? '.rbarut33-new-index.php' : $relative;
+        if (!$isDirectory) {
+            $entryStat = $zip->statIndex($i);
+            if (!is_array($entryStat) || !isset($entryStat['size'], $entryStat['crc'])) { $zip->close(); failInstall('ZIP dosya bütünlüğü bilgisi okunamadı: ' . $relative, $archive); }
+            $archiveExpectedFiles[$verifyRelative] = ['size' => (int)$entryStat['size'], 'crc' => sprintf('%08x', (int)$entryStat['crc'])];
+        }
         if (!$isDirectory && $relative === 'index.php' && $selectedPlatform !== 'drupal') $destination = TARGET_DIR . DIRECTORY_SEPARATOR . '.rbarut33-new-index.php';
         if (is_link($destination)) {
             $zip->close();
@@ -976,6 +994,9 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
         }
     }
     $zip->close();
+    $archiveFailure = verifyExtractedArchiveManifest($archiveExpectedFiles);
+    if ($archiveFailure !== '') failInstall('İndirilen paketteki bir dosya hedefe eksiksiz aktarılamadı veya CRC doğrulaması başarısız: ' . $archiveFailure, $archive);
+    progress('VERIFY', 100, count($archiveExpectedFiles) . ' arşiv dosyasının tamamı boyut ve CRC ile doğrulandı');
     @unlink($archive);
     if ($selectedPlatform === 'prestashop') {
         $outerIndex=TARGET_DIR.DIRECTORY_SEPARATOR.'.rbarut33-new-index.php';
@@ -988,6 +1009,7 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
         $innerTop=[];$innerRootFiles=0;
         for($j=0;$j<$innerCount;$j++){ $n=$inner->getNameIndex($j); if(!is_string($n)||$n==='')continue; $p=explode('/',str_replace('\\','/',$n)); if(count($p)===1)$innerRootFiles++;else $innerTop[$p[0]]=true; }
         $innerStrip=($innerRootFiles===0 && count($innerTop)===1);
+        $innerExpectedFiles=[];
         for($j=0;$j<$innerCount;$j++){
             $n=$inner->getNameIndex($j);
             if(!is_string($n)||$n===''||str_contains($n,"\0")){$inner->close();failInstall('PrestaShop arşivinde geçersiz yol bulundu.');}
@@ -999,6 +1021,10 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
             $rel=implode('/',$parts);if($rel==='')continue;
             $dest=TARGET_DIR.DIRECTORY_SEPARATOR.str_replace('/',DIRECTORY_SEPARATOR,$rel);
             if(str_ends_with($n,'/')){if(!is_dir($dest)&&!@mkdir($dest,0755,true)){$inner->close();failInstall('PrestaShop klasörü oluşturulamadı: '.$rel);}continue;}
+            $innerVerifyRelative = $rel === 'index.php' ? '.rbarut33-new-index.php' : $rel;
+            $innerStat=$inner->statIndex($j);
+            if(!is_array($innerStat)||!isset($innerStat['size'],$innerStat['crc'])){$inner->close();failInstall('PrestaShop dosya bütünlüğü bilgisi okunamadı: '.$rel);}
+            $innerExpectedFiles[$innerVerifyRelative]=['size'=>(int)$innerStat['size'],'crc'=>sprintf('%08x',(int)$innerStat['crc'])];
             if($rel==='index.php')$dest=TARGET_DIR.DIRECTORY_SEPARATOR.'.rbarut33-new-index.php';
             if(is_link($dest)){$inner->close();failInstall('PrestaShop hedefinde sembolik bağlantı bulundu: '.$rel);}
             if(file_exists($dest))continue;
@@ -1008,7 +1034,10 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
             $copied=stream_copy_to_stream($in,$out);fclose($in);fclose($out);
             if($copied===false){$inner->close();failInstall('PrestaShop dosyası yazılamadı: '.$rel);}
         }
-        $inner->close();@unlink($innerArchive);
+        $inner->close();
+        $innerFailure=verifyExtractedArchiveManifest($innerExpectedFiles);
+        if($innerFailure!=='')failInstall('PrestaShop iç paketindeki dosya eksik veya bozuk aktarıldı: '.$innerFailure);
+        @unlink($innerArchive);
         foreach(['Install_PrestaShop.html','PrestaShop_Marketplace_Modules_Themes_Support.html'] as $extra){$p=TARGET_DIR.DIRECTORY_SEPARATOR.$extra;if(is_file($p))@unlink($p);}
     }
     if ($selectedPlatform === 'opencart') {
