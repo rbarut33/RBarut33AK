@@ -659,7 +659,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<header class="brand-header" id="brandHeader"><img src="https://raw.githubusercontent.com/rbarut33/RBarut33-tema/main/assets/img/logo.png" alt="RB"><span>Aktarma ve Kurulum</span></header>';
 
     echo '<form id="installer" autocomplete="off" enctype="multipart/form-data"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '"><input type="hidden" id="selected_platform" name="selected_platform" value=""><input type="hidden" id="initialInstalledPlatforms" value="' . $initialInstalledJson . '"><input type="hidden" id="initialPartialInstallations" value="' . $initialPartialJson . '">';
-    echo '<section class="step active" data-step="1"><div class="source-toolbar" id="packageSourceToolbar"><input type="hidden" id="packageSourceState" value="' . htmlspecialchars((string)(($_SESSION['package_source']['type']??'')), ENT_QUOTES, 'UTF-8') . '"><button type="button" class="source-upload-trigger" id="choosePackageFile" aria-label="Cihazdan ZIP dosyası seç" title="Cihazdan ZIP dosyası seç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><input type="url" id="packageSourceUrl" name="package_source_url" inputmode="url" placeholder="URL ZIP veya depo bağlantısını yapıştırın" aria-label="URL ZIP veya depo bağlantısı (HTTPS)"><button type="button" class="source-help-trigger" id="packageSourceHelpButton" aria-label="Paket kaynağı hakkında bilgi" aria-expanded="false" aria-controls="packageSourceHelp">?</button><div class="source-help-popover" id="packageSourceHelp" role="note" hidden><strong>Paket aktarma seçenekleri</strong><p>Soldaki simgeyle cihazınızdan ZIP dosyası yükleyebilirsiniz. URL ZIP seçeneğine doğrudan indirilebilir ZIP bağlantısı; Depo ZIP seçeneğine GitHub, GitLab, Bitbucket veya Codeberg depo adresi (.git, depo sayfası ya da desteklenen dal bağlantısı) yapıştırabilirsiniz. Depo bağlantısında varsayılan dal otomatik belirlenir ve ZIP arşivine dönüştürülür.</p><p>Depo bağlantıları desteklenen sağlayıcılardan olmalıdır; özel/gizli depolar erişim anahtarı gerektirdiğinden desteklenmez. Paket, kurulum aracının dosya aktarım yapısına uygun olmalıdır. Bağlantı kontrolünde sorun çıkarsa uyarının yanındaki kopyalama simgesiyle hata metnini kopyalayıp destek için gönderebilirsiniz.</p></div><input type="file" id="packageSourceFile" name="package_source_file" accept=".zip,application/zip,application/x-zip-compressed" hidden><p id="packageSourceStatus" class="source-status" role="status" aria-live="polite" hidden></p><button type="button" id="copyPackageSourceError" class="source-error-copy" aria-label="Hata mesajını kopyala" title="Hata mesajını kopyala" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="platform-scroll"><div id="platformList">
+    echo '<section class="step active" data-step="1"><div class="source-toolbar" id="packageSourceToolbar"><input type="hidden" id="packageSourceState" value="' . htmlspecialchars((string)(($_SESSION['package_source']['type']??'')), ENT_QUOTES, 'UTF-8') . '"><button type="button" class="source-upload-trigger" id="choosePackageFile" aria-label="Depo ZIP dosyası seç" title="Depo ZIP dosyası seç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><input type="url" id="packageSourceUrl" name="package_source_url" inputmode="url" placeholder="Özel bağlantı, URL ZIP veya depo bağlantısını yapıştırın" aria-label="Özel bağlantı, URL ZIP veya depo bağlantısı (HTTPS)"><button type="button" class="source-help-trigger" id="packageSourceHelpButton" aria-label="Paket kaynağı hakkında bilgi" aria-expanded="false" aria-controls="packageSourceHelp">?</button><div class="source-help-popover" id="packageSourceHelp" role="note" hidden><strong>Paket aktarma seçenekleri</strong><p>Soldaki simgeyle cihazınızdan Depo ZIP dosyası seçebilirsiniz. Yanındaki alana özel indirme bağlantısı veya doğrudan URL ZIP adresi yapıştırabilirsiniz. GitHub, GitLab, Bitbucket ve Codeberg depo bağlantıları (.git, depo sayfası veya desteklenen dal bağlantısı) da tanınır; varsayılan dal otomatik belirlenerek Depo ZIP arşivine dönüştürülür.</p><p>Depo bağlantıları desteklenen sağlayıcılardan olmalıdır; özel/gizli depolar erişim anahtarı gerektirdiğinden desteklenmez. Paket, kurulum aracının dosya aktarım yapısına uygun olmalıdır. Bağlantı kontrolünde sorun çıkarsa uyarının yanındaki kopyalama simgesiyle hata metnini kopyalayıp destek için gönderebilirsiniz.</p></div><input type="file" id="packageSourceFile" name="package_source_file" accept=".zip,application/zip,application/x-zip-compressed" hidden><p id="packageSourceStatus" class="source-status" role="status" aria-live="polite" hidden></p><button type="button" id="copyPackageSourceError" class="source-error-copy" aria-label="Hata mesajını kopyala" title="Hata mesajını kopyala" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="platform-scroll"><div id="platformList">
 <div class="platform-group"><h4>CMS</h4><div class="platform-list">
 <div class="platform-choice" role="button" tabindex="0" data-platform="wordpress"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=wordpress.org&amp;sz=128" alt="WordPress logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">WordPress</span></div>
 <div class="platform-choice" role="button" tabindex="0" data-platform="drupal"><img class="platform-icon" src="https://cdn.simpleicons.org/drupal/0678BE" alt="Drupal logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">Drupal</span></div>
@@ -790,9 +790,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       const locked=!!activePackageSource;
       sourceUrlInput.disabled=locked&&activePackageSource==="upload";sourceUrlInput.readOnly=locked&&activePackageSource==="url";
       sourceFileInput.disabled=locked;choosePackageFile.disabled=false;
-      sourceUrlInput.setAttribute("aria-label",locked?"Seçili ZIP kaynağı; kaldırmak için dokunun":"Doğrudan ZIP bağlantısı (HTTPS)");
-      choosePackageFile.setAttribute("aria-label",locked?"Seçili ZIP kaynağını kaldır":"Cihazdan ZIP dosyası seç");
-      choosePackageFile.title=locked?"Seçili ZIP kaynağını kaldır":"Cihazdan ZIP dosyası seç";
+      sourceUrlInput.setAttribute("aria-label",locked?"Seçili ZIP kaynağı; kaldırmak için dokunun":"Özel bağlantı veya URL ZIP (HTTPS)");
+      choosePackageFile.setAttribute("aria-label",locked?"Seçili ZIP kaynağını kaldır":"Depo ZIP dosyası seç");
+      choosePackageFile.title=locked?"Seçili ZIP kaynağını kaldır":"Depo ZIP dosyası seç";
       choosePackageFile.innerHTML=locked?"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\"/></svg>":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15v5h16v-5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>";
       sourceStatus.style.cursor=locked?"pointer":"default";sourceStatus.title=locked?"Seçimi kaldırmak için dokunun":"";
       sourceStatus.hidden=!locked;
@@ -1106,7 +1106,7 @@ if (($_POST['action'] ?? '') === 'set_package_source') {
         $tempDir=realpath(sys_get_temp_dir());
         if($tempDir===false||!is_writable($tempDir))respond('ERROR:0:Sunucunun geçici dosya dizinine yazılamıyor.',500);
         $stored=$tempDir.DIRECTORY_SEPARATOR.'rbarut33-upload-'.bin2hex(random_bytes(12)).'.zip';
-        if(!move_uploaded_file((string)$file['tmp_name'],$stored))respond('ERROR:0:Yüklenen ZIP geçici alana kaydedilemedi.',500);
+        if(!move_uploaded_file((string)$file['tmp_name'],$stored))respond('ERROR:0:Depo ZIP geçici alana kaydedilemedi.',500);
         $zip=new ZipArchive();
         $opened=$zip->open($stored,ZipArchive::CHECKCONS);
         if($opened!==true||$zip->numFiles<1){if($opened===true)$zip->close();@unlink($stored);respond('ERROR:0:Yüklenen dosya geçerli veya boş olmayan bir ZIP arşivi değil.',400);}
@@ -1117,7 +1117,7 @@ if (($_POST['action'] ?? '') === 'set_package_source') {
             }
         }
         $entries=$zip->numFiles;$zip->close();
-        $_SESSION['package_source']=['type'=>'upload','path'=>$stored,'name'=>$original,'size'=>$size,'entries'=>$entries,'selected_at'=>time()];
+        $_SESSION['package_source']=['type'=>'upload','source_kind'=>'depo','path'=>$stored,'name'=>$original,'size'=>$size,'entries'=>$entries,'selected_at'=>time()];
         respond('SUCCESS:100:'.$original.' doğrulandı ('.number_format($size).' bayt, '.$entries.' arşiv öğesi). Seçimi kaldırmak için bu alana dokunun.');
     }
     respond('ERROR:0:Geçersiz kaynak türü.',400);
@@ -1232,7 +1232,7 @@ if (!$preflight['ok']) {
     respond('ERROR:0:Kurulum ön testleri başarısız: ' . implode(' | ', $failed), 500);
 }
 $repairMode=false;
-$platform=$PLATFORMS[$selectedPlatform]??['label'=>((($packageSource['source_kind']??'')==='repo')?'Depo ZIP':((($packageSource['source_kind']??'')==='urlzip')?'URL ZIP':'Yüklenen ZIP')),'archive'=>''];
+$platform=$PLATFORMS[$selectedPlatform]??['label'=>((($packageSource['source_kind']??'')==='repo')?'Depo ZIP':((($packageSource['source_kind']??'')==='urlzip')?'URL ZIP':'Depo ZIP')),'archive'=>''];
 unset($_SESSION['install_key']);
 unset($_SESSION['repair_mode']);
 unset($_SESSION['recovery_required']);
@@ -1263,9 +1263,9 @@ try {
         progress('SOURCE',100,'Seçilen kaynak erişilebilir: '.$platform['archive'].' · HTTP '.$sourceCheck['http']);
     } elseif(is_array($packageSource)&&($packageSource['type']??'')==='upload'){
         $uploadedZip=new ZipArchive();
-        if($uploadedZip->open($uploadedSourcePath,ZipArchive::CHECKCONS)!==true)throw new RuntimeException('Yüklenen ZIP artık açılamıyor.');
+        if($uploadedZip->open($uploadedSourcePath,ZipArchive::CHECKCONS)!==true)throw new RuntimeException('Depo ZIP artık açılamıyor.');
         $uploadedCount=$uploadedZip->numFiles;$uploadedZip->close();
-        progress('SOURCE',100,'Cihazdan yüklenen ZIP paketi doğrulandı · '.$uploadedCount.' arşiv öğesi');
+        progress('SOURCE',100,'Depo ZIP paketi doğrulandı · '.$uploadedCount.' arşiv öğesi');
     } elseif ($githubSource !== null) {
         $githubSourceManifest = fetchGithubSourceManifest($selectedPlatform);
         progress('SOURCE', 100, count($githubSourceManifest) . ' kaynak dosyası listelendi; zorunlu dosyalar ve Git nesne kayıtları doğrulandı');
@@ -1446,10 +1446,10 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
     if (!$out) respond('ERROR:0:Geçici ZIP dosyası oluşturulamadı.', 500);
 
     if(is_array($packageSource)&&($packageSource['type']??'')==='upload'){
-        progress('DOWNLOAD',100,'Cihazdan yüklenen ZIP paketi çalışma alanına alınıyor');
-        if(!@copy($uploadedSourcePath,$archive))failInstall('Yüklenen ZIP çalışma alanına kopyalanamadı.',$archive);
+        progress('DOWNLOAD',100,'Depo ZIP paketi çalışma alanına alınıyor');
+        if(!@copy($uploadedSourcePath,$archive))failInstall('Depo ZIP çalışma alanına kopyalanamadı.',$archive);
         clearstatcache(true,$archive);$downloadSize=(int)filesize($archive);
-        if($downloadSize<1000||$downloadSize>MAX_ARCHIVE_BYTES)failInstall('Yüklenen ZIP dosyasının boyutu geçersiz.',$archive);
+        if($downloadSize<1000||$downloadSize>MAX_ARCHIVE_BYTES)failInstall('Depo ZIP dosyasının boyutu geçersiz.',$archive);
         progress('DOWNLOAD',100,round($downloadSize/1048576,1).' MB · Yerel ZIP hazır');
     } else {
     progress('DOWNLOAD', 0, $platform['label'] . ' tam kurulum ZIP paketi indiriliyor');
