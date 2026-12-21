@@ -636,7 +636,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         if(result.install_key&&keyField)keyField.value=result.install_key;keyVerified=false;checkKey();
         document.getElementById("recoveryPanel").hidden=!result.recovery_required;
         if(result.recovery_required){document.getElementById("recovery_code").required=true;}
-      }catch(error){preflightPassed=false;document.getElementById("preflightNext").disabled=true;const step2Next=document.querySelector(".step[data-step=\"2\"] .next");if(step2Next)step2Next.disabled=true;document.getElementById("preflightStatus").textContent="Kontrol yapılamadı: "+error.message;}
+        return preflightPassed;
+      }catch(error){preflightPassed=false;document.getElementById("preflightNext").disabled=true;const step2Next=document.querySelector(".step[data-step=\"2\"] .next");if(step2Next)step2Next.disabled=true;document.getElementById("preflightStatus").textContent="Kontrol yapılamadı: "+error.message;return false;}
 
     }
     const legacyRemoveButton=document.getElementById("chooseRemove");if(legacyRemoveButton)legacyRemoveButton.remove();
@@ -726,12 +727,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         activePackageSource=type;sourceStatus.textContent=result.replace(/^SUCCESS:[^:]*:/,"");sourceStatus.style.color="#006400";
         if(sourceFileInput)sourceFileInput.value="";
         paintPackageSource();
+        return true;
       }catch(error){
         sourceStatus.textContent="Paket kaynağı seçilemedi. "+error.message;
         sourceStatus.style.color="#8b1e1e";
         sourceStatus.hidden=false;
         if(copySourceError)copySourceError.hidden=false;
         sourceUrlInput.readOnly=false;choosePackageFile.disabled=false;
+        return false;
       }
     }
     if(copySourceError)copySourceError.addEventListener("click",async()=>{
@@ -750,7 +753,21 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     choosePackageFile.addEventListener("click",async()=>{if(activePackageSource){await removePackageSource();return;}sourceFileInput.click();});
     sourceUrlInput.addEventListener("click",async()=>{if(activePackageSource){await removePackageSource();}});
     sourceFileInput.addEventListener("change",()=>{if(sourceFileInput.files&&sourceFileInput.files.length)sourceAction("upload");});
-    sourceUrlInput.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();if(!activePackageSource&&sourceUrlInput.value.trim())sourceAction("url");}});
+    const preflightNextButton=document.getElementById("preflightNext");
+    function updateUrlNextState(){
+      if(activePackageSource||installedPlatformKey)return;
+      const hasUrl=!!sourceUrlInput.value.trim();
+      preflightNextButton.disabled=!hasUrl||!selectedPlatform||!preflightPassed&&sourceUrlInput.value.trim()==="";
+      if(hasUrl&&selectedPlatform&&!preflightPassed)preflightNextButton.disabled=false;
+    }
+    sourceUrlInput.addEventListener("input",updateUrlNextState);
+    sourceUrlInput.addEventListener("paste",()=>setTimeout(updateUrlNextState,0));
+    sourceUrlInput.addEventListener("keydown",event=>{
+      if(event.key==="Enter"){
+        event.preventDefault();
+        if(!preflightNextButton.disabled)preflightNextButton.click();
+      }
+    });
     sourceHelpButton.addEventListener("click",()=>{const open=sourceHelp.hidden;sourceHelp.hidden=!open;sourceHelpButton.setAttribute("aria-expanded",String(open));});
     document.addEventListener("click",event=>{if(!sourceHelp.contains(event.target)&&!sourceHelpButton.contains(event.target)){sourceHelp.hidden=true;sourceHelpButton.setAttribute("aria-expanded","false");}});
     paintPackageSource();
@@ -791,7 +808,30 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     if(verifyField){verifyField.addEventListener("input",checkKey);verifyField.addEventListener("paste",()=>setTimeout(checkKey,0));}
     if(copyButton&&keyField)copyButton.addEventListener("click",async()=>{try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(keyField.value);else{keyField.focus();keyField.select();document.execCommand("copy");}copyButton.textContent="Kopyalandı";if(verifyField)verifyField.focus();}catch(e){keyField.focus();keyField.select();addLine("Anahtarı cihazınızın Kopyala komutuyla kopyalayın.");}});
     if(pasteButton&&verifyField)pasteButton.addEventListener("click",async()=>{try{if(navigator.clipboard&&window.isSecureContext)verifyField.value=await navigator.clipboard.readText();verifyField.focus();checkKey();}catch(e){verifyField.focus();}});
-    document.querySelectorAll(".next").forEach(b=>b.addEventListener("click",()=>{if(b.disabled)return;if(b.id==="preflightNext"&&(!selectedPlatform||!preflightPassed)){document.getElementById("preflightStatus").textContent="Önce bir platform seçilmeli ve sunucu kontrolleri başarıyla tamamlanmalıdır.";return;}if(b.dataset.next==="3"&&(!selectedPlatform||!preflightPassed||(selectedPlatform==="drupal"&&!keyVerified)))return;showStep(Number(b.dataset.next));}));
+    document.querySelectorAll(".next").forEach(b=>b.addEventListener("click",async()=>{
+      if(b.disabled)return;
+      if(b.id==="preflightNext"){
+        if(!selectedPlatform){
+          document.getElementById("preflightStatus").hidden=false;
+          document.getElementById("preflightStatus").textContent="Önce kuracağınız platformu seçin. ZIP bağlantısı, seçilen platformun paket kaynağı olarak kullanılacaktır.";
+          return;
+        }
+        if(!activePackageSource&&sourceUrlInput.value.trim()){
+          b.disabled=true;
+          const chosen=await sourceAction("url");
+          if(!chosen){updateUrlNextState();return;}
+          const checked=await runPreflight();
+          if(!checked){return;}
+        }else if(!preflightPassed){
+          document.getElementById("preflightStatus").textContent="Önce platform ve paket kaynağı kontrolleri tamamlanmalıdır.";
+          return;
+        }
+        if(preflightPassed)showStep(Number(b.dataset.next));
+        return;
+      }
+      if(b.dataset.next==="3"&&(!selectedPlatform||!preflightPassed||(selectedPlatform==="drupal"&&!keyVerified)))return;
+      showStep(Number(b.dataset.next));
+    }));
     document.querySelectorAll(".back").forEach(b=>b.addEventListener("click",()=>{if(b.disabled)return;const target=Number(b.dataset.back);if(target===1&&b.closest(".step")?.dataset.step!=="1"){selectedPlatform="";platformField.value="";preflightPassed=false;keyVerified=false;paintPlatform();document.querySelector(".platform-scroll").hidden=false;document.getElementById("platformInfo").hidden=true;document.getElementById("runPreflight").hidden=true;document.getElementById("preflightChecks").hidden=true;document.getElementById("preflightStatus").hidden=true;document.getElementById("preflightNext").disabled=true;}showStep(target);}));
     function addLine(s){if(log){log.textContent+=s+"\\n";log.scrollTop=log.scrollHeight;}}
     const copyLogsButton=document.getElementById("copyLogs");
