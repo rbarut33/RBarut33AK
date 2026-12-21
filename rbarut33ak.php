@@ -627,6 +627,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     .platform-list{display:flex;flex-direction:column;gap:4px;margin:0;min-width:0}
     .platform-choice{position:relative;width:100%;max-width:100%;min-width:0;margin:0;min-height:94px;padding:4px 2px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;box-sizing:border-box;overflow:hidden;background:linear-gradient(180deg,#fff 0%,#fffaf0 100%);color:#29231f;border:1px solid #eadfc8;border-radius:8px;box-shadow:0 2px 7px rgba(60,35,20,.05);transition:transform .15s,border-color .15s,box-shadow .15s}
     .platform-icon{width:calc(100% - 2px);height:70px;max-width:100%;display:block;object-fit:contain;padding:0;margin:0 auto;border-radius:4px;background:transparent;flex:0 0 auto}
+    .platform-choice[data-platform="grav"] .platform-icon{order:0;width:58px;height:58px;max-width:100%;object-fit:contain;object-position:center;padding:0;margin:0 auto;background:transparent;border:0;border-radius:0;box-shadow:none}
+    .platform-choice[data-platform="grav"] .platform-name{order:1;display:block;margin-top:2px;text-align:center}
     .platform-name{display:block;width:100%;max-width:100%;font-size:12px;font-weight:700;line-height:1.05;overflow-wrap:anywhere;text-align:center}
     .platform-choice.is-installed{position:relative;border:2px solid #8b1e1e;background:#fff4f4;color:#8b1e1e;padding-top:17px}.remove-indicator{position:absolute;top:3px;right:4px;width:19px;height:19px;display:grid;place-items:center;border:1px solid rgba(139,30,30,.55);border-radius:50%;background:rgba(139,30,30,.09);color:#8b1e1e;font:700 16px/1 Arial,sans-serif;opacity:.9;pointer-events:none}.remove-hint{display:block;font:700 8px/1 Arial,sans-serif;color:#8b1e1e;margin-top:2px}
     .platform-choice.selected{border:2px solid #006400;background:#edf8ed;color:#006400}
@@ -644,6 +646,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       .platform-list{gap:3px}
       .platform-choice{min-height:86px;padding:3px 1px 4px;gap:2px;border-radius:6px}
       .platform-icon{width:calc(100% - 1px);height:58px}
+      .platform-choice[data-platform="grav"] .platform-icon{width:46px;height:46px}
       .platform-name{font-size:8px;line-height:1.02;overflow-wrap:anywhere;padding:0 1px}
       .panel,.mode-card{padding:10px}
     }
@@ -667,7 +670,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 <div class="platform-choice" role="button" tabindex="0" data-platform="drupal"><img class="platform-icon" src="https://cdn.simpleicons.org/drupal/0678BE" alt="Drupal logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">Drupal</span></div>
 <div class="platform-choice" role="button" tabindex="0" data-platform="joomla"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=joomla.org&amp;sz=128" alt="Joomla logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">Joomla</span></div>
 <div class="platform-choice" role="button" tabindex="0" data-platform="processwire"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=processwire.com&amp;sz=128" alt="ProcessWire logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">ProcessWire</span></div></div></div>
-<div class="platform-group"><h4>Blog</h4><div class="platform-list"><div class="platform-choice" role="button" tabindex="0" data-platform="grav"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=getgrav.org&amp;sz=128" alt="Grav logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">Grav</span></div></div></div>
+<div class="platform-group"><h4>Blog</h4><div class="platform-list"><div class="platform-choice" role="button" tabindex="0" data-platform="grav"><img class="platform-icon" src="https://getgrav.org/user/pages/media/grav-symbol.svg" alt="Grav logosu" loading="lazy" decoding="async"><span class="platform-name">Grav</span></div></div></div>
 <div class="platform-group"><h4>Forum</h4><div class="platform-list"><div class="platform-choice" role="button" tabindex="0" data-platform="phpbb"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=phpbb.com&amp;sz=128" alt="phpBB logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">phpBB</span></div></div></div>
 <div class="platform-group"><h4>Ticaret</h4><div class="platform-list">
 <div class="platform-choice" role="button" tabindex="0" data-platform="prestashop"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=prestashop.com&amp;sz=128" alt="PrestaShop logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">PrestaShop</span></div>
