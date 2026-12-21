@@ -1032,10 +1032,10 @@ if (in_array(($_POST['action'] ?? ''), ['component_list','component_remove','com
             'wordpress'=>['theme'=>[['wp-content/themes',true,'Tema',false]],'plugin'=>[['wp-content/plugins',true,'Eklenti',false],['wp-content/mu-plugins',false,'Zorunlu eklenti',false]]],
             'drupal'=>['theme'=>[['web/themes/custom',true,'Özel tema',false],['web/themes/contrib',true,'Katkı teması',false],['web/core/themes',false,'Drupal çekirdeği',false]],'plugin'=>[['web/modules/custom',true,'Özel modül',false],['web/modules/contrib',true,'Katkı modülü',false],['web/core/modules',false,'Drupal çekirdeği',false]]],
             'joomla'=>['theme'=>[['templates',true,'Site şablonu',false],['administrator/templates',false,'Yönetim varsayılanı',false]],'plugin'=>[['plugins',true,'Eklenti',true]]],
-            'processwire'=>['theme'=>[['site/templates',true,'Site teması',false]],'plugin'=>[['site/modules',true,'Site modülü',false],['wire/modules',false,'ProcessWire çekirdeği',false]]],
+            'processwire'=>['theme'=>[['site/templates',true,'Site teması',false]],'plugin'=>[['site/modules',true,'Site modülü',false],['wire/modules',false,'ProcessWire çekirdeği',true]]],
             'moodle'=>['theme'=>[['theme',true,'Tema',false]],'plugin'=>[['local',true,'Yerel eklenti',true],['mod',false,'Moodle yerleşik etkinlikleri',true],['blocks',false,'Moodle yerleşik blokları',true],['auth',false,'Moodle yerleşik kimlik doğrulama',true],['enrol',false,'Moodle yerleşik kayıt eklentileri',true],['filter',false,'Moodle yerleşik filtreleri',true],['report',false,'Moodle yerleşik raporları',true],['admin/tool',false,'Moodle yönetim araçları',true]]],
             'opencart'=>['theme'=>[['catalog/view/theme',true,'Tema',false]],'plugin'=>[['extension',true,'Eklenti',true]]],
-            'phpbb'=>['theme'=>[['styles',true,'Stil',false]],'plugin'=>[['ext',true,'Eklenti',false]]],
+            'phpbb'=>['theme'=>[['styles',true,'Stil',false]],'plugin'=>[['ext',true,'Eklenti',true]]],
             'prestashop'=>['theme'=>[['themes',true,'Tema',false]],'plugin'=>[['modules',true,'Modül',false]]]
         ];
         $out=['themes'=>[],'plugins'=>[]];$seen=['themes'=>[],'plugins'=>[]];
