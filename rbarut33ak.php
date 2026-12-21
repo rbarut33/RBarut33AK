@@ -1417,7 +1417,7 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
     // Grav paketinde kök dizinde ek dosyalar bulunabildiğinden, yalnızca tek üst klasör
     // varsayımına güvenme. Gerçek Grav çekirdek dosyasının yolundan paket kökünü belirle.
     $archiveRootPrefix = '';
-    if ($selectedPlatform === 'grav') {
+    if ($selectedPlatform === 'grav' || $selectedPlatform === 'custom') {
         for ($scan = 0; $scan < $total; $scan++) {
             $scanName = $zip->getNameIndex($scan);
             if (!is_string($scanName) || $scanName === '') continue;
@@ -1439,6 +1439,10 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
             $zip->close();
             failInstall('Grav arşivinde system/src/Grav.php çekirdek dosyası beklenen konumda bulunamadı. Arşiv kök yapısı doğrulanamadı.', $archive);
         }
+    }
+    // Özel ZIP seçeneğinde Grav arşiv yapısı tanınırsa gerçek paket kökü otomatik olarak ayrılır.
+    if ($selectedPlatform === 'custom' && $archiveRootPrefix === '' && $zip->locateName('system/src/Grav.php') !== false) {
+        $stripArchiveRoot = false;
     }
     if ($githubSourceManifest) {
         $archivePrefix = $stripArchiveRoot && count($topLevel) === 1 ? (string)array_key_first($topLevel) . '/' : '';
