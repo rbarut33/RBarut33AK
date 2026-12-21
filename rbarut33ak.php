@@ -1098,9 +1098,8 @@ function rbarut33GravSetup(): array {
     }
     $theme = 'user/themes/rbarut33-defter/';
     rbarut33GravWrite($theme . 'blueprints.yaml', "name: RBarut33 Defter\nversion: 1.0.0\ndescription: Sade, bordo tonlarında ve mobil uyumlu defter teması.\nicon: book\nform:\n  validation: loose\n");
-    rbarut33GravWrite($theme . 'rbarut33-defter.yaml', "enabled: true\n");
+    rbarut33GravWrite('user/config/themes/rbarut33-defter.yaml', "enabled: true\n");
     rbarut33GravWrite($theme . 'templates/default.html.twig', <<<'TWIG'
-{% set theme_config = attribute(config.themes, 'rbarut33-defter') %}
 {% do assets.addCss('theme://css/theme.css', 100) %}
 {% do assets.addJs('theme://js/theme.js', 100) %}
 <!DOCTYPE html>
