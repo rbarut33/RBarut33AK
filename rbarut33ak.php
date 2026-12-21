@@ -881,12 +881,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       preflightNextButton.hidden=false;
       preflightNextButton.disabled=!!installedPlatformKey||!preflightPassed;
     }
-    sourceUrlInput.addEventListener("input",()=>{sourceVerified=false;paintSourceValidation("");updateUrlNextState();});
+    sourceUrlInput.addEventListener("input",()=>{sourceVerified=false;paintSourceValidation("");sourceStatus.hidden=true;if(copySourceError)copySourceError.hidden=true;updateUrlNextState();});
     sourceUrlInput.addEventListener("paste",()=>setTimeout(updateUrlNextState,0));
+    sourceUrlInput.addEventListener("blur",()=>{if(sourceUrlInput.value.trim()&&!activePackageSource)sourceAction("url");});
     sourceUrlInput.addEventListener("keydown",event=>{
       if(event.key==="Enter"){
         event.preventDefault();
-        if(!preflightNextButton.disabled)preflightNextButton.click();
+        if(activePackageSource){if(!preflightNextButton.disabled&&!preflightNextButton.hidden)preflightNextButton.click();}
+        else if(sourceUrlInput.value.trim())sourceAction("url");
       }
     });
     sourceHelpButton.addEventListener("click",()=>{const open=sourceHelp.hidden;sourceHelp.hidden=!open;sourceHelpButton.setAttribute("aria-expanded",String(open));});
