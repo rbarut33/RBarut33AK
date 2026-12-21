@@ -106,6 +106,32 @@ function fetchGithubSourceManifest(string $platform): array {
 }
 
 function checkArchiveSourceBeforeDownload(string $url): array {
+    // GitHub'ın iki yaygın dal arşivi adres biçimini sırayla dene.
+    $candidates = [$url];
+    $parts = parse_url($url);
+    if (is_array($parts) && strtolower((string)($parts['host'] ?? '')) === 'github.com') {
+        $path = (string)($parts['path'] ?? '');
+        if (preg_match('~^/([^/]+)/([^/]+)/archive/(?:refs/heads/)?(.+)\\.zip$~', $path, $match)) {
+            $owner = $match[1];
+            $repo = $match[2];
+            $branch = $match[3];
+            $legacy = 'https://github.com/' . $owner . '/' . $repo . '/archive/' . $branch . '.zip';
+            $modern = 'https://github.com/' . $owner . '/' . $repo . '/archive/refs/heads/' . $branch . '.zip';
+            $candidates = array_values(array_unique([$url, $legacy, $modern]));
+        }
+    }
+    $lastError = null;
+    foreach ($candidates as $candidate) {
+        try {
+            return checkSingleArchiveSourceBeforeDownload($candidate);
+        } catch (Throwable $error) {
+            $lastError = $error;
+        }
+    }
+    throw $lastError ?? new RuntimeException('ZIP bağlantısı doğrulanamadı.');
+}
+
+function checkSingleArchiveSourceBeforeDownload(string $url): array {
     // HEAD yalnızca dosya boyutu gibi metadata içindir; asıl erişilebilirlik gerçek GET ile sınanır.
     $head = curl_init($url);
     curl_setopt_array($head, [
