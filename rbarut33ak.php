@@ -700,7 +700,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       sourceUrlInput.setAttribute("aria-label",locked?"Seçili ZIP kaynağı; kaldırmak için dokunun":"Doğrudan ZIP bağlantısı (HTTPS)");
       choosePackageFile.setAttribute("aria-label",locked?"Seçili ZIP kaynağını kaldır":"Cihazdan ZIP dosyası seç");
       choosePackageFile.title=locked?"Seçili ZIP kaynağını kaldır":"Cihazdan ZIP dosyası seç";
-      choosePackageFile.innerHTML=locked?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      choosePackageFile.innerHTML=locked?"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\"/></svg>":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15v5h16v-5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>";
       sourceStatus.style.cursor=locked?"pointer":"default";sourceStatus.title=locked?"Seçimi kaldırmak için dokunun":"";
       sourceStatus.hidden=!locked;
       if(copySourceError)copySourceError.hidden=true;
