@@ -398,22 +398,6 @@ $targetDirectory = (basename($installerDirectory) === 'web' && is_file($installe
     ? dirname($installerDirectory)
     : $installerDirectory;
 
-// Kurulum aracı Grav kökünün bir alt klasörüne konmuşsa üst dizinleri de denetle.
-$gravSearchDirectory = $installerDirectory;
-for ($depth = 0; $depth <= 5; $depth++) {
-    $candidate = realpath($gravSearchDirectory);
-    if ($candidate !== false
-        && is_file($candidate . DIRECTORY_SEPARATOR . 'index.php')
-        && is_file($candidate . DIRECTORY_SEPARATOR . 'system' . DIRECTORY_SEPARATOR . 'defines.php')
-        && is_file($candidate . DIRECTORY_SEPARATOR . 'system' . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'Grav.php')
-        && is_dir($candidate . DIRECTORY_SEPARATOR . 'user')) {
-        $targetDirectory = $candidate;
-        break;
-    }
-    $parent = dirname($gravSearchDirectory);
-    if ($parent === $gravSearchDirectory) break;
-    $gravSearchDirectory = $parent;
-}
 define('TARGET_DIR', $targetDirectory);
 const MAX_ARCHIVE_BYTES = 1024 * 1024 * 1024; // 1 GiB safety limit
 
