@@ -401,8 +401,8 @@ define('TARGET_DIR', $targetDirectory);
 const MAX_ARCHIVE_BYTES = 1024 * 1024 * 1024; // 1 GiB safety limit
 
 $requestMethod = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
-if ($requestMethod === 'POST' || (isset($_GET['manage']) && $_GET['manage'] === '1')) {
-    $postedSessionId = (string)($_POST['rbarut33_sid'] ?? $_GET['rbarut33_sid'] ?? '');
+if ($requestMethod === 'POST') {
+    $postedSessionId = (string)($_POST['rbarut33_sid'] ?? '');
     if ($postedSessionId === '' || !preg_match('/^[A-Za-z0-9,-]{16,128}$/', $postedSessionId)) {
         http_response_code(403);
         header('Content-Type: text/plain; charset=utf-8');
@@ -522,135 +522,6 @@ function readOwnerRecoveryCode(): string {
     return is_string($code) ? trim($code) : '';
 }
 
-
-function rbarut33ComponentRoots(string $platform, string $kind): array {
-    $map = [
-        'grav' => ['theme'=>'user/themes', 'plugin'=>'user/plugins'],
-        'wordpress' => ['theme'=>'wp-content/themes', 'plugin'=>'wp-content/plugins'],
-        'drupal' => ['theme'=>'web/themes/custom', 'plugin'=>'web/modules/custom'],
-        'joomla' => ['theme'=>'templates', 'plugin'=>'plugins'],
-        'moodle' => ['theme'=>'theme', 'plugin'=>'local'],
-        'opencart' => ['theme'=>'catalog/view/theme', 'plugin'=>'extension'],
-        'phpbb' => ['theme'=>'styles', 'plugin'=>'ext'],
-        'prestashop' => ['theme'=>'themes', 'plugin'=>'modules'],
-        'processwire' => ['theme'=>'site/templates', 'plugin'=>'site/modules'],
-    ];
-    return isset($map[$platform][$kind]) ? [$map[$platform][$kind]] : [];
-}
-function rbarut33ComponentEntries(string $base, string $kind): array {
-    $root = rtrim($base, DIRECTORY_SEPARATOR);
-    if (!is_dir($root)) return [];
-    $items = [];
-    foreach (scandir($root) ?: [] as $name) {
-        if ($name === '.' || $name === '..' || $name[0] === '.') continue;
-        $path = $root . DIRECTORY_SEPARATOR . $name;
-        if (is_dir($path) && !is_link($path)) $items[] = ['name'=>$name,'path'=>$path];
-    }
-    return $items;
-}
-function rbarut33SafeComponentName(string $name): string {
-    $name = trim(str_replace('\\', '/', $name), '/');
-    if ($name === '' || str_contains($name, '/') || $name === '.' || $name === '..' || !preg_match('/^[A-Za-z0-9_.-]+$/', $name)) {
-        throw new RuntimeException('Paketin tema/eklenti klasör adı güvenli biçimde belirlenemedi.');
-    }
-    return $name;
-}
-function rbarut33InspectComponentZip(string $zipPath, string $kind): array {
-    $zip = new ZipArchive();
-    if ($zip->open($zipPath, ZipArchive::CHECKCONS) !== true || $zip->numFiles < 1) throw new RuntimeException('ZIP açılamadı veya arşiv boş.');
-    $files = [];
-    $top = [];
-    $rootFiles = 0;
-    for ($i=0; $i<$zip->numFiles; $i++) {
-        $n = $zip->getNameIndex($i);
-        if (!is_string($n) || $n === '' || str_contains($n, "\0")) { $zip->close(); throw new RuntimeException('ZIP içinde geçersiz dosya yolu var.'); }
-        $n = str_replace('\\','/',$n);
-        if (str_starts_with($n,'/') || preg_match('/^[A-Za-z]:/',$n) || in_array('..',explode('/',$n),true)) { $zip->close(); throw new RuntimeException('ZIP içinde güvenli olmayan dosya yolu var.'); }
-        if (str_ends_with($n,'/')) continue;
-        $files[] = $n;
-        $parts = explode('/',$n);
-        if (count($parts) === 1) $rootFiles++; else $top[$parts[0]] = true;
-    }
-    if (!$files) { $zip->close(); throw new RuntimeException('ZIP içinde dosya bulunamadı.'); }
-    $prefix = ($rootFiles === 0 && count($top) === 1) ? (string)array_key_first($top).'/' : '';
-    $relative = [];
-    foreach ($files as $f) {
-        if ($prefix !== '' && str_starts_with($f,$prefix)) $f = substr($f,strlen($prefix));
-        if ($f !== '') $relative[] = $f;
-    }
-    $lower = array_map('strtolower',$relative);
-    $markers = $kind === 'theme'
-        ? ['blueprints.yaml','theme.yaml','style.css','templates/index.html.twig','templates/default.html.twig']
-        : ['plugin.yaml','blueprints.yaml','composer.json'];
-    $recognized = false;
-    foreach ($markers as $marker) {
-        foreach ($lower as $f) {
-            if ($f === $marker || str_ends_with($f,'/'.$marker)) { $recognized = true; break 2; }
-        }
-    }
-    if (!$recognized) {
-        // WordPress plugin headers and Grav plugin manifests may be nested one level.
-        foreach ($relative as $f) {
-            if ($kind === 'plugin' && preg_match('~\\.php$~i',$f)) {
-                $stream = $zip->getFromName(($prefix !== '' ? $prefix : '').$f);
-                if (is_string($stream) && preg_match('/Plugin Name\\s*:/i',$stream)) { $recognized = true; break; }
-            }
-        }
-    }
-    if (!$recognized) { $zip->close(); throw new RuntimeException('ZIP içeriği seçilen türle eşleşmedi. Tema/eklenti tanımlama dosyası bulunamadı.'); }
-    $first = $relative[0] ?? '';
-    $name = $prefix !== '' ? trim($prefix,'/') : (count(explode('/',$first)) > 1 ? explode('/',$first)[0] : '');
-    if ($name === '') {
-        foreach ($relative as $f) {
-            if (preg_match('~(?:^|/)(?:blueprints\\.yaml|theme\\.yaml|plugin\\.yaml|style\\.css)$~i',$f)) {
-                $parts = explode('/',$f);
-                if (count($parts)>1) $name = $parts[0];
-            }
-        }
-    }
-    if ($name === '') $name = pathinfo($zipPath, PATHINFO_FILENAME);
-    $name = rbarut33SafeComponentName($name);
-    $zip->close();
-    return ['name'=>$name,'prefix'=>$prefix,'files'=>count($relative)];
-}
-function rbarut33ManagerCsrf(): string {
-    return (string)($_SESSION['install_csrf'] ?? '');
-}
-function rbarut33ManagerPostGuard(): void {
-    $csrf=(string)($_POST['csrf']??'');
-    if (rbarut33ManagerCsrf()==='' || !hash_equals(rbarut33ManagerCsrf(),$csrf)) respond('ERROR:0:Oturum doğrulaması başarısız.',403);
-}
-function rbarut33ManagerPage(): never {
-    $platform=(string)($_SESSION['installed_platform']??'');
-    $labels=['grav'=>'Grav','wordpress'=>'WordPress','drupal'=>'Drupal','joomla'=>'Joomla','moodle'=>'Moodle','opencart'=>'OpenCart','phpbb'=>'phpBB','prestashop'=>'PrestaShop','processwire'=>'ProcessWire','custom'=>'Özel Platform'];
-    if (!isset($labels[$platform])) { http_response_code(403); exit('Kurulum tamamlanmış platform oturumu bulunamadı.'); }
-    $csrf=htmlspecialchars(rbarut33ManagerCsrf(),ENT_QUOTES,'UTF-8');
-    $sid=htmlspecialchars(session_id(),ENT_QUOTES,'UTF-8');
-    $platformLabel=htmlspecialchars($labels[$platform],ENT_QUOTES,'UTF-8');
-    $pending=$_SESSION['component_pending']??null;
-    header('Content-Type: text/html; charset=utf-8');
-    echo '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Eklentiler ve Temalar · RBarut33AK</title><link rel="icon" href="https://raw.githubusercontent.com/rbarut33/RBarut33-tema/main/assets/img/icon.png"><style>
-    *{box-sizing:border-box}body{margin:0;background:#f4ecdc;color:#302824;font:16px/1.6 Georgia,serif}.wrap{width:min(960px,calc(100% - 28px));margin:32px auto}.head,.panel,.item{background:#fffaf0;border:1px solid #e4d4b9;border-radius:10px;box-shadow:0 8px 26px #4b2b1b0d}.head{padding:22px 25px;border-top:4px solid #800020}.head h1{margin:0;color:#800020}.muted{color:#786d64;font-size:.9rem}.panel{padding:22px;margin-top:18px}.panel h2{margin:0 0 14px;color:#570018;font-size:1.3rem}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:grid;gap:6px;margin:10px 0}.field input,.field select{width:100%;padding:12px;border:1px solid #d7c6aa;border-radius:7px;background:#fff}.btn{border:0;border-radius:7px;padding:11px 17px;background:#800020;color:white;font-weight:bold;cursor:pointer}.btn.secondary{background:#67564c}.btn.danger{background:#8d2929}.list{display:grid;gap:10px}.item{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}.item strong{color:#570018}.status{padding:12px;background:#f5ead8;border-radius:7px;margin-top:12px}.pending{border-left:4px solid #26733d}.empty{padding:18px;border:1px dashed #cdbb9e;border-radius:8px;color:#786d64}.actions{display:flex;gap:8px;flex-wrap:wrap}.source-block{padding:14px;border:1px solid #eadcc5;border-radius:8px}.source-block h3{margin:0 0 8px;color:#800020;font-size:1rem}@media(max-width:650px){.grid{grid-template-columns:1fr}.item{align-items:flex-start;flex-direction:column}}
-    </style></head><body><main class="wrap"><header class="head"><div class="muted">RBarut33AK · '.$platformLabel.'</div><h1>Eklentiler ve Temalar</h1><p class="muted">Tema ve eklentileri ayrı ayrı yükleyin, güncelleyin ve kaldırın. Platformun ana dosyalarına dokunulmaz.</p></header>';
-    echo '<section class="panel"><h2>Yeni tema veya eklenti ekle</h2><form method="post" enctype="multipart/form-data"><input type="hidden" name="rbarut33_sid" value="'.$sid.'"><input type="hidden" name="csrf" value="'.$csrf.'"><input type="hidden" name="action" value="component_check"><div class="grid"><div class="source-block"><h3>Özel ZIP</h3><label class="field">Cihazdan ZIP dosyası seç<input type="file" name="component_file" accept=".zip,application/zip"></label></div><div class="source-block"><h3>URL ZIP</h3><label class="field">ZIP bağlantısı<input type="url" name="component_url" placeholder="https://.../tema.zip"></label></div></div><div class="grid"><label class="field">Yükleme türü<select name="component_kind"><option value="theme">Tema</option><option value="plugin">Eklenti</option></select></label><label class="field">Kaynak platformu<select name="component_origin"><option value="custom">Özel ZIP / URL ZIP</option><option value="'.$platform.'">'.$platformLabel.'</option></select></label></div><button class="btn" type="submit">Kontrol Et</button></form>';
-    if (is_array($pending) && isset($pending['name'],$pending['kind'],$pending['path']) && is_file((string)$pending['path'])) {
-        $pn=htmlspecialchars((string)$pending['name'],ENT_QUOTES,'UTF-8');$pk=($pending['kind']==='theme'?'Tema':'Eklenti');
-        echo '<div class="status pending"><strong>✓ Kontrol başarılı:</strong> '.$pn.' · '.$pk.' · '.(int)$pending['files'].' dosya. Hedef: '.htmlspecialchars((string)$pending['target'],ENT_QUOTES,'UTF-8').'<form method="post" style="margin-top:10px"><input type="hidden" name="rbarut33_sid" value="'.$sid.'"><input type="hidden" name="csrf" value="'.$csrf.'"><input type="hidden" name="action" value="component_install"><button class="btn" type="submit">Yükle</button> <button class="btn secondary" name="cancel" value="1">Vazgeç</button></form></div>';
-    }
-    echo '</section>';
-    foreach (['theme'=>'Temalar','plugin'=>'Eklentiler'] as $kind=>$heading) {
-        echo '<section class="panel"><h2>'.$heading.'</h2><div class="list">';
-        $roots=rbarut33ComponentRoots($platform,$kind);$found=[];
-        foreach($roots as $rel){$dir=TARGET_DIR.DIRECTORY_SEPARATOR.str_replace('/',DIRECTORY_SEPARATOR,$rel);foreach(rbarut33ComponentEntries($dir,$kind) as $entry)$found[]=['name'=>$entry['name'],'path'=>$rel.'/'.$entry['name']];}
-        if(!$found) echo '<div class="empty">Henüz yüklenmiş '.$heading.' bulunamadı.</div>';
-        foreach($found as $entry){$nm=htmlspecialchars($entry['name'],ENT_QUOTES,'UTF-8');$rp=htmlspecialchars($entry['path'],ENT_QUOTES,'UTF-8');echo '<div class="item"><div><strong>'.$nm.'</strong><div class="muted">'.$rp.'</div></div><form method="post" onsubmit="return confirm(\'Seçilen bileşen kaldırılsın mı? Yalnızca kendi klasörü kaldırılır.\')"><input type="hidden" name="rbarut33_sid" value="'.$sid.'"><input type="hidden" name="csrf" value="'.$csrf.'"><input type="hidden" name="action" value="component_remove"><input type="hidden" name="kind" value="'.$kind.'"><input type="hidden" name="name" value="'.$nm.'"><button class="btn danger" type="submit">Kaldır</button></form></div>';}
-        echo '</div></section>';
-    }
-    echo '<p class="muted" style="text-align:center">Yüklenen bileşenler platformun kendi yönetim panelinde etkinleştirilir.</p></main></body></html>';
-    exit;
-}
-
-if (isset($_GET['manage']) && $_GET['manage'] === '1' && $_SERVER['REQUEST_METHOD'] === 'GET') { rbarut33ManagerPage(); }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     unset($_SESSION['repair_mode'], $_SESSION['recovery_required'], $_SESSION['recovery_file_ready'], $_SESSION['install_key']);
@@ -1112,7 +983,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         }
         if(pending){addLine(pending);if(pending.startsWith("SUCCESS:")){success=true;updateProgress("DONE",100,"Bütün kurulum adımları tamamlandı.");}if(pending.startsWith("ERROR:")){success=false;if(progressTitle)progressTitle.textContent="Kurulum durdu · Hata";if(progressDetail)progressDetail.textContent=pending;}}
         if(!r.ok||!success){addLine("Kurulum tamamlanamadı. Hata satırını inceleyin. Kayıtları kopyalayıp destek talebinize ekleyebilirsiniz.");if(progressTitle)progressTitle.textContent="Kurulum tamamlanamadı";if(progressDetail)progressDetail.textContent="Ayrıntılar aşağıdaki kaydırılabilir işlem kayıtlarında. Kopyalama düğmesini kullanabilirsiniz.";btn.disabled=false;document.getElementById("backToOptions").disabled=false;}
-        else{const sid=form.querySelector('[name="rbarut33_sid"]').value;window.location.href="?manage=1&rbarut33_sid="+encodeURIComponent(sid);}
+        else{showStep(4);}
       }catch(err){addLine("HATA: "+err.message);if(progressTitle)progressTitle.textContent="Bağlantı veya aktarım hatası";if(progressDetail)progressDetail.textContent=err.message+" — Hata kayıtlarını kopyalayabilirsiniz.";btn.disabled=false;document.getElementById("backToOptions").disabled=false;}
     });
     </script></html>';    exit;
@@ -1125,86 +996,6 @@ header('Content-Type: text/plain; charset=utf-8');
 header('Cache-Control: no-cache, no-store, must-revalidate');
 header('X-Accel-Buffering: no');
 
-
-if (($_POST['action'] ?? '') === 'component_check') {
-    rbarut33ManagerPostGuard();
-    $platform=(string)($_SESSION['installed_platform']??'');
-    $kind=(string)($_POST['component_kind']??'');
-    if (!in_array($kind,['theme','plugin'],true)) respond('ERROR:0:Tema veya eklenti türünü seçin.',400);
-    $roots=rbarut33ComponentRoots($platform,$kind);
-    if (!$roots) respond('ERROR:0:Bu platform için otomatik hedef klasör henüz tanımlı değil.',400);
-    $tmp='';$original='';
-    if (isset($_FILES['component_file']) && ($_FILES['component_file']['error']??UPLOAD_ERR_NO_FILE)===UPLOAD_ERR_OK) {
-        $original=basename((string)$_FILES['component_file']['name']);
-        if (strtolower(pathinfo($original,PATHINFO_EXTENSION))!=='zip') respond('ERROR:0:Yalnızca ZIP dosyası kabul edilir.',400);
-        $tmp=(string)$_FILES['component_file']['tmp_name'];
-        if (!is_uploaded_file($tmp)) respond('ERROR:0:Dosya yüklemesi doğrulanamadı.',400);
-        $stored=sys_get_temp_dir().DIRECTORY_SEPARATOR.'rbarut33-component-'.bin2hex(random_bytes(12)).'.zip';
-        if (!move_uploaded_file($tmp,$stored)) respond('ERROR:0:ZIP geçici alana kaydedilemedi.',500);
-        $tmp=$stored;
-    } else {
-        $url=trim((string)($_POST['component_url']??''));
-        if ($url==='') respond('ERROR:0:Önce Özel ZIP dosyası seçin veya URL ZIP bağlantısı girin.',400);
-        try { validatePublicArchiveUrl($url); } catch(Throwable $e) { respond('ERROR:0:URL ZIP bağlantısı güvenli değil: '.$e->getMessage(),400); }
-        $stored=sys_get_temp_dir().DIRECTORY_SEPARATOR.'rbarut33-component-'.bin2hex(random_bytes(12)).'.zip';
-        $fp=@fopen($stored,'xb'); if(!$fp)respond('ERROR:0:Geçici ZIP dosyası oluşturulamadı.',500);
-        $ch=curl_init($url);
-        curl_setopt_array($ch,[CURLOPT_FILE=>$fp,CURLOPT_FOLLOWLOCATION=>true,CURLOPT_MAXREDIRS=>5,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_REDIR_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_CONNECTTIMEOUT=>20,CURLOPT_TIMEOUT=>180,CURLOPT_USERAGENT=>'RBarut33AK/1.0']);
-        $ok=curl_exec($ch);$http=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);$effective=(string)curl_getinfo($ch,CURLINFO_EFFECTIVE_URL);$err=curl_error($ch);curl_close($ch);fclose($fp);
-        if(!$ok||$http<200||$http>=300){@unlink($stored);respond('ERROR:0:URL ZIP indirilemedi. HTTP '.$http.' '.$err,400);}
-        try { validatePublicArchiveUrl($effective); } catch(Throwable $e) { @unlink($stored);respond('ERROR:0:Yönlendirilen URL güvenli değil: '.$e->getMessage(),400); }
-        if((int)@filesize($stored)>MAX_ARCHIVE_BYTES){@unlink($stored);respond('ERROR:0:ZIP dosyası 1 GiB sınırını aşıyor.',400);}
-        $tmp=$stored;$original=basename((string)(parse_url($effective,PHP_URL_PATH)?:'url-paketi.zip'));
-    }
-    try {
-        $info=rbarut33InspectComponentZip($tmp,$kind);
-        $target=$roots[0].'/'.$info['name'];
-        $_SESSION['component_pending']=['path'=>$tmp,'name'=>$info['name'],'kind'=>$kind,'files'=>$info['files'],'target'=>$target,'source_name'=>$original];
-        header('Location: ?manage=1&rbarut33_sid='.rawurlencode(session_id()));exit;
-    } catch(Throwable $e) { if(is_file($tmp))@unlink($tmp);respond('ERROR:0:Paket kontrolü başarısız: '.$e->getMessage(),400); }
-}
-if (($_POST['action'] ?? '') === 'component_install') {
-    rbarut33ManagerPostGuard();
-    $pending=$_SESSION['component_pending']??null;
-    if(!is_array($pending)||!is_file((string)($pending['path']??'')))respond('ERROR:0:Kontrol edilmiş bekleyen paket bulunamadı.',400);
-    $platform=(string)($_SESSION['installed_platform']??'');$kind=(string)$pending['kind'];$roots=rbarut33ComponentRoots($platform,$kind);
-    if(!$roots)respond('ERROR:0:Hedef klasör tanımlı değil.',400);
-    $base=TARGET_DIR.DIRECTORY_SEPARATOR.str_replace('/',DIRECTORY_SEPARATOR,$roots[0]);
-    if(!is_dir($base)&&!@mkdir($base,0755,true))respond('ERROR:0:Hedef klasör oluşturulamadı.',500);
-    $name=rbarut33SafeComponentName((string)$pending['name']);$target=$base.DIRECTORY_SEPARATOR.$name;
-    if(is_link($target)|| (file_exists($target)&&!is_dir($target)))respond('ERROR:0:Hedef bileşen yolu güvenli değil.',400);
-    if(!is_dir($target)&&!@mkdir($target,0755,true))respond('ERROR:0:Bileşen klasörü oluşturulamadı.',500);
-    $zip=new ZipArchive();if($zip->open((string)$pending['path'],ZipArchive::CHECKCONS)!==true)respond('ERROR:0:ZIP yeniden açılamadı.',400);
-    $prefix='';$rootName=$name.'/';
-    for($i=0;$i<$zip->numFiles;$i++){ $n=str_replace('\\','/',(string)$zip->getNameIndex($i)); if(str_starts_with($n,$rootName)){$prefix=$rootName;break;} }
-    $written=0;
-    for($i=0;$i<$zip->numFiles;$i++){
-        $n=(string)$zip->getNameIndex($i);if($n==='')continue;$n=str_replace('\\','/',$n);
-        if($prefix!==''&&str_starts_with($n,$prefix))$n=substr($n,strlen($prefix));
-        elseif($prefix===''&&str_contains($n,'/')){ /* retain package-relative structure */ }
-        if($n===''||str_ends_with($n,'/'))continue;
-        $parts=explode('/',$n);
-        if(str_starts_with($n,'/')||preg_match('/^[A-Za-z]:/',$n)||in_array('..',$parts,true)||str_contains($n,"\0")){$zip->close();respond('ERROR:0:ZIP yolu güvenlik kontrolünü geçemedi.',400);}
-        $dest=$target.DIRECTORY_SEPARATOR.str_replace('/',DIRECTORY_SEPARATOR,$n);
-        $parent=dirname($dest);if(!is_dir($parent)&&!@mkdir($parent,0755,true)){$zip->close();respond('ERROR:0:Alt klasör oluşturulamadı: '.$n,500);}
-        if(is_link($dest)|| (file_exists($dest)&&!is_file($dest))){$zip->close();respond('ERROR:0:Hedefte dosya/klasör çakışması var: '.$n,400);}
-        $stream=$zip->getStream((string)$zip->getNameIndex($i));if(!$stream){$zip->close();respond('ERROR:0:ZIP dosyası okunamadı: '.$n,400);}
-        $out=@fopen($dest,'wb');if(!$out){fclose($stream);$zip->close();respond('ERROR:0:Dosya yazılamadı: '.$n,500);}
-        $copied=stream_copy_to_stream($stream,$out);fclose($stream);fclose($out);if($copied===false){$zip->close();respond('ERROR:0:Dosya kopyalanamadı: '.$n,500);}$written++;
-    }
-    $zip->close();@unlink((string)$pending['path']);unset($_SESSION['component_pending']);
-    header('Location: ?manage=1&rbarut33_sid='.rawurlencode(session_id()));exit;
-}
-if (($_POST['action'] ?? '') === 'component_remove') {
-    rbarut33ManagerPostGuard();
-    $platform=(string)($_SESSION['installed_platform']??'');$kind=(string)($_POST['kind']??'');$name=rbarut33SafeComponentName((string)($_POST['name']??''));$roots=rbarut33ComponentRoots($platform,$kind);
-    if(!$roots)respond('ERROR:0:Kaldırma hedefi tanımlı değil.',400);
-    $target=TARGET_DIR.DIRECTORY_SEPARATOR.str_replace('/',DIRECTORY_SEPARATOR,$roots[0]).DIRECTORY_SEPARATOR.$name;
-    $parent=realpath(dirname($target));$allowed=realpath(TARGET_DIR.DIRECTORY_SEPARATOR.str_replace('/',DIRECTORY_SEPARATOR,$roots[0]));
-    if($parent===false||$allowed===false||$parent!==$allowed||!is_dir($target)||is_link($target))respond('ERROR:0:Seçilen bileşen klasörü doğrulanamadı.',400);
-    removeTree($target);
-    header('Location: ?manage=1&rbarut33_sid='.rawurlencode(session_id()));exit;
-}
 
 if (($_POST['action'] ?? '') === 'preflight') {
     $requestedPlatform=strtolower((string)($_POST['selected_platform']??''));
@@ -2042,6 +1833,4 @@ if ($selectedPlatform === 'drupal') {
 }
 if ($selectedPlatform === 'moodle') progress('DONE',100,'Moodle veri dizini yayın dizini dışında hazırlandı: '.$moodleDataDir);
 progress('DONE',100,$platform['label'].' dosyaları yerleştirildi. Yeni eklenen: '.$addedFiles.', mevcut olduğu için korunan: '.$skippedExisting);
-$_SESSION['installed_platform']=$selectedPlatform;
-$_SESSION['install_csrf']=bin2hex(random_bytes(24));
-respond('SUCCESS:100:'.$platform['label'].' kuruldu. Eklentiler ve Temalar sayfası açılıyor.');
+respond('SUCCESS:100:'.$platform['label'].' kuruldu.');
