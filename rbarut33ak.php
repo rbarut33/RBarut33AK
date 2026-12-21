@@ -698,10 +698,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       sourceUrlInput.disabled=locked&&activePackageSource==="upload";sourceUrlInput.readOnly=locked&&activePackageSource==="url";
       sourceFileInput.disabled=locked;choosePackageFile.disabled=false;
       sourceUrlInput.setAttribute("aria-label",locked?"Seçili ZIP kaynağı; kaldırmak için dokunun":"Doğrudan ZIP bağlantısı (HTTPS)");
-      choosePackageFile.setAttribute("aria-label",locked?"Seçili ZIP dosyasını kaldır":"Cihazdan ZIP dosyası seç");
+      choosePackageFile.setAttribute("aria-label",locked?"Seçili ZIP kaynağını kaldır":"Cihazdan ZIP dosyası seç");
+      choosePackageFile.title=locked?"Seçili ZIP kaynağını kaldır":"Cihazdan ZIP dosyası seç";
+      choosePackageFile.innerHTML=locked?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      sourceStatus.style.cursor=locked?"pointer":"default";sourceStatus.title=locked?"Seçimi kaldırmak için dokunun":"";
       sourceStatus.hidden=!locked;
       if(copySourceError)copySourceError.hidden=true;
-      if(locked&&!sourceStatus.textContent)sourceStatus.textContent=activePackageSource==="url"?"ZIP bağlantısı seçildi. Kaldırmak için alana dokunun.":"ZIP dosyası yüklendi. Kaldırmak için simgeye dokunun.";
+      if(locked&&!sourceStatus.textContent)sourceStatus.textContent=activePackageSource==="url"?"ZIP bağlantısı seçildi. Seçimi kaldırmak için alana dokunun.":"ZIP dosyası yüklendi. Seçimi kaldırmak için bu alana dokunun.";
     }
     async function removePackageSource(){
       if(!activePackageSource)return true;
@@ -981,7 +984,7 @@ if (($_POST['action'] ?? '') === 'set_package_source') {
             $probe=checkArchiveSourceBeforeDownload($url);
             validatePublicArchiveUrl($url);
             $_SESSION['package_source']=['type'=>'url','url'=>$url,'selected_at'=>time()];
-            respond('SUCCESS:100:ZIP bağlantısı doğrulandı. HTTP '.$probe['http'].($probe['length']>0?' · '.number_format($probe['length']).' bayt':'').' · Bu kaynak seçildi; başka kaynak seçmek için önce kaldırın.');
+            respond('SUCCESS:100:ZIP bağlantısı doğrulandı. HTTP '.$probe['http'].($probe['length']>0?' · '.number_format($probe['length']).' bayt':'').' · Seçimi kaldırmak için bağlantı alanına dokunun.');
         }catch(Throwable $e){respond('ERROR:0:Bağlantı doğrulanamadı: '.$e->getMessage(),400);}
     }
     if($sourceType==='upload'){
@@ -1007,7 +1010,7 @@ if (($_POST['action'] ?? '') === 'set_package_source') {
         }
         $entries=$zip->numFiles;$zip->close();
         $_SESSION['package_source']=['type'=>'upload','path'=>$stored,'name'=>$original,'size'=>$size,'entries'=>$entries,'selected_at'=>time()];
-        respond('SUCCESS:100:'.$original.' doğrulandı ('.number_format($size).' bayt, '.$entries.' arşiv öğesi). Bu dosya seçildi; başka kaynak seçmek için önce kaldırın.');
+        respond('SUCCESS:100:'.$original.' doğrulandı ('.number_format($size).' bayt, '.$entries.' arşiv öğesi). Seçimi kaldırmak için bu alana dokunun.');
     }
     respond('ERROR:0:Geçersiz kaynak türü.',400);
 }
