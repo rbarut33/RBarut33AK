@@ -1122,7 +1122,7 @@ if (in_array(($_POST['action'] ?? ''), ['component_list','component_remove','com
                 $lines[$themeIndex]=$newLine.$comment;
             }else array_splice($lines,$pagesEnd,0,[$newLine]);
         }
-        $newConfig=implode("\\n",$lines)."\\n";
+        $newConfig=implode("\n",$lines)."\n";
         $tmp=$configPath.'.rbarut33.tmp';
         if(@file_put_contents($tmp,$newConfig,LOCK_EX)===false||!@rename($tmp,$configPath)){@unlink($tmp);respond('ERROR:0:Grav tema ayarı kaydedilemedi.',500);}
         header('Content-Type: application/json; charset=utf-8');echo json_encode(['ok'=>true,'message'=>"'".$name."' teması etkinleştirildi."],JSON_UNESCAPED_UNICODE);exit;
