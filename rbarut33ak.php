@@ -105,6 +105,89 @@ function fetchGithubSourceManifest(string $platform): array {
     return $manifest;
 }
 
+function encodeArchivePath(string $value): string {
+    return implode('/', array_map('rawurlencode', explode('/', $value)));
+}
+
+function fetchRepositoryMetadata(string $apiUrl): array {
+    $ch = curl_init($apiUrl);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+        CURLOPT_CONNECTTIMEOUT => 15,
+        CURLOPT_TIMEOUT => 25,
+        CURLOPT_USERAGENT => 'RBarut33AK/1.0',
+        CURLOPT_HTTPHEADER => ['Accept: application/json'],
+    ]);
+    $body = curl_exec($ch);
+    $http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $error = curl_error($ch);
+    curl_close($ch);
+    if (!is_string($body) || $http !== 200) {
+        if ($http === 404) throw new RuntimeException('Depo bulunamadı veya herkese açık değil. Özel depolar için erişim anahtarı desteği bulunmuyor.');
+        if ($http === 403) throw new RuntimeException('Depo sağlayıcısı API isteğini sınırlandırdı. Bir süre sonra yeniden deneyin.');
+        throw new RuntimeException('Depo bilgileri alınamadı (HTTP ' . $http . ').' . ($error !== '' ? ' ' . $error : ''));
+    }
+    $data = json_decode($body, true);
+    if (!is_array($data)) throw new RuntimeException('Depo sağlayıcısından geçerli JSON bilgisi alınamadı.');
+    return $data;
+}
+
+function repositoryArchiveFromUrl(string $input): ?array {
+    $parts = parse_url(trim($input));
+    if (!is_array($parts) || strtolower((string)($parts['scheme'] ?? '')) !== 'https'
+        || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) return null;
+    $host = strtolower((string)$parts['host']);
+    $path = trim((string)($parts['path'] ?? ''), '/');
+    if (!in_array($host, ['github.com', 'gitlab.com', 'bitbucket.org', 'codeberg.org'], true)) return null;
+    $segments = array_values(array_filter(explode('/', $path), static fn($v) => $v !== ''));
+    if (count($segments) < 2) return null;
+    $branch = '';
+    $projectSegments = $segments;
+    if ($host === 'github.com' && count($segments) >= 4 && $segments[2] === 'tree') {
+        $branch = implode('/', array_slice($segments, 3));
+        $projectSegments = array_slice($segments, 0, 2);
+    } elseif ($host === 'gitlab.com' && count($segments) >= 5 && $segments[count($segments) - 3] === '-' && $segments[count($segments) - 2] === 'tree') {
+        $branch = implode('/', array_slice($segments, count($segments) - 1));
+        $projectSegments = array_slice($segments, 0, count($segments) - 3);
+    } elseif ($host === 'bitbucket.org' && count($segments) >= 4 && $segments[2] === 'src') {
+        $branch = $segments[3];
+        $projectSegments = array_slice($segments, 0, 2);
+    } elseif ($host === 'codeberg.org' && count($segments) >= 4 && $segments[2] === 'src') {
+        $branch = $segments[3];
+        $projectSegments = array_slice($segments, 0, 2);
+    }
+    if (count($projectSegments) < 2) return null;
+    $projectSegments[count($projectSegments) - 1] = preg_replace('/\.git$/i', '', $projectSegments[count($projectSegments) - 1]);
+    foreach ($projectSegments as $segment) {
+        if ($segment === '' || $segment === '.' || $segment === '..' || !preg_match('/^[A-Za-z0-9_.-]+$/', $segment)) return null;
+    }
+    $project = implode('/', $projectSegments);
+    if ($host === 'github.com') {
+        $meta = fetchRepositoryMetadata('https://api.github.com/repos/' . $project);
+        $defaultBranch = (string)($meta['default_branch'] ?? '');
+        if ($branch === '') $branch = $defaultBranch;
+        $archive = 'https://github.com/' . $project . '/archive/refs/heads/' . encodeArchivePath($branch) . '.zip';
+    } elseif ($host === 'gitlab.com') {
+        $meta = fetchRepositoryMetadata('https://gitlab.com/api/v4/projects/' . rawurlencode($project));
+        if ($branch === '') $branch = (string)($meta['default_branch'] ?? '');
+        $repoName = (string)end($projectSegments);
+        $archive = 'https://gitlab.com/' . $project . '/-/archive/' . encodeArchivePath($branch) . '/' . rawurlencode($repoName) . '-' . encodeArchivePath($branch) . '.zip';
+    } elseif ($host === 'bitbucket.org') {
+        $meta = fetchRepositoryMetadata('https://api.bitbucket.org/2.0/repositories/' . $project);
+        if ($branch === '') $branch = (string)($meta['mainbranch']['name'] ?? '');
+        $archive = 'https://bitbucket.org/' . $project . '/get/' . encodeArchivePath($branch) . '.zip';
+    } else {
+        $meta = fetchRepositoryMetadata('https://codeberg.org/api/v1/repos/' . $project);
+        if ($branch === '') $branch = (string)($meta['default_branch'] ?? '');
+        $archive = 'https://codeberg.org/' . $project . '/archive/' . encodeArchivePath($branch) . '.zip';
+    }
+    if ($branch === '' || strlen($branch) > 255) throw new RuntimeException('Deponun varsayılan dalı belirlenemedi. Depo adresine dal bağlantısı ekleyerek yeniden deneyin.');
+    validatePublicArchiveUrl($archive);
+    return ['url' => $archive, 'branch' => $branch, 'repository' => $host . '/' . $project];
+}
+
 function checkArchiveSourceBeforeDownload(string $url): array {
     // GitHub'ın iki yaygın dal arşivi adres biçimini sırayla dene.
     $candidates = [$url];
@@ -566,7 +649,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<header class="brand-header" id="brandHeader"><img src="https://raw.githubusercontent.com/rbarut33/RBarut33-tema/main/assets/img/logo.png" alt="RB"><span>Aktarma ve Kurulum</span></header>';
 
     echo '<form id="installer" autocomplete="off" enctype="multipart/form-data"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '"><input type="hidden" id="selected_platform" name="selected_platform" value=""><input type="hidden" id="initialInstalledPlatforms" value="' . $initialInstalledJson . '"><input type="hidden" id="initialPartialInstallations" value="' . $initialPartialJson . '">';
-    echo '<section class="step active" data-step="1"><div class="source-toolbar" id="packageSourceToolbar"><input type="hidden" id="packageSourceState" value="' . htmlspecialchars((string)(($_SESSION['package_source']['type']??'')), ENT_QUOTES, 'UTF-8') . '"><button type="button" class="source-upload-trigger" id="choosePackageFile" aria-label="Cihazdan ZIP dosyası seç" title="Cihazdan ZIP dosyası seç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><input type="url" id="packageSourceUrl" name="package_source_url" inputmode="url" placeholder="ZIP bağlantısını buraya yapıştırın" aria-label="Doğrudan ZIP bağlantısı (HTTPS)"><button type="button" class="source-help-trigger" id="packageSourceHelpButton" aria-label="Paket kaynağı hakkında bilgi" aria-expanded="false" aria-controls="packageSourceHelp">?</button><div class="source-help-popover" id="packageSourceHelp" role="note" hidden><strong>Paket aktarma seçenekleri</strong><p>Soldaki simgeyle cihazınızdan ZIP dosyası yükleyebilir veya alana HTTPS üzerinden erişilebilen ZIP indirme bağlantısı yapıştırabilirsiniz. GitHub depo arşivleri (ör. <code>github.com/kullanici/depo/archive/main.zip</code> ve <code>github.com/kullanici/depo/archive/refs/heads/main.zip</code>), GitHub Releases ZIP dosyaları ve diğer sunuculardaki doğrudan .zip indirme adresleri desteklenir.</p><p>Normal depo sayfası, dosya görüntüleme sayfası veya ZIP içermeyen bir web sayfası doğrudan indirme bağlantısı değildir. Paket, seçtiğiniz platformla uyumlu olmalıdır. Bağlantı kontrolünde sorun çıkarsa uyarının yanındaki kopyalama simgesiyle hata metnini kopyalayıp destek için gönderebilirsiniz.</p></div><input type="file" id="packageSourceFile" name="package_source_file" accept=".zip,application/zip,application/x-zip-compressed" hidden><p id="packageSourceStatus" class="source-status" role="status" aria-live="polite" hidden></p><button type="button" id="copyPackageSourceError" class="source-error-copy" aria-label="Hata mesajını kopyala" title="Hata mesajını kopyala" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="platform-scroll"><div id="platformList">
+    echo '<section class="step active" data-step="1"><div class="source-toolbar" id="packageSourceToolbar"><input type="hidden" id="packageSourceState" value="' . htmlspecialchars((string)(($_SESSION['package_source']['type']??'')), ENT_QUOTES, 'UTF-8') . '"><button type="button" class="source-upload-trigger" id="choosePackageFile" aria-label="Cihazdan ZIP dosyası seç" title="Cihazdan ZIP dosyası seç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><input type="url" id="packageSourceUrl" name="package_source_url" inputmode="url" placeholder="URL ZIP veya depo bağlantısını yapıştırın" aria-label="URL ZIP veya depo bağlantısı (HTTPS)"><button type="button" class="source-help-trigger" id="packageSourceHelpButton" aria-label="Paket kaynağı hakkında bilgi" aria-expanded="false" aria-controls="packageSourceHelp">?</button><div class="source-help-popover" id="packageSourceHelp" role="note" hidden><strong>Paket aktarma seçenekleri</strong><p>Soldaki simgeyle cihazınızdan ZIP dosyası yükleyebilirsiniz. URL ZIP seçeneğine doğrudan indirilebilir ZIP bağlantısı; Depo ZIP seçeneğine GitHub, GitLab, Bitbucket veya Codeberg depo adresi (.git, depo sayfası ya da desteklenen dal bağlantısı) yapıştırabilirsiniz. Depo bağlantısında varsayılan dal otomatik belirlenir ve ZIP arşivine dönüştürülür.</p><p>Depo bağlantıları desteklenen sağlayıcılardan olmalıdır; özel/gizli depolar erişim anahtarı gerektirdiğinden desteklenmez. Paket, kurulum aracının dosya aktarım yapısına uygun olmalıdır. Bağlantı kontrolünde sorun çıkarsa uyarının yanındaki kopyalama simgesiyle hata metnini kopyalayıp destek için gönderebilirsiniz.</p></div><input type="file" id="packageSourceFile" name="package_source_file" accept=".zip,application/zip,application/x-zip-compressed" hidden><p id="packageSourceStatus" class="source-status" role="status" aria-live="polite" hidden></p><button type="button" id="copyPackageSourceError" class="source-error-copy" aria-label="Hata mesajını kopyala" title="Hata mesajını kopyala" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="platform-scroll"><div id="platformList">
 <div class="platform-group"><h4>CMS</h4><div class="platform-list">
 <div class="platform-choice" role="button" tabindex="0" data-platform="wordpress"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=wordpress.org&amp;sz=128" alt="WordPress logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">WordPress</span></div>
 <div class="platform-choice" role="button" tabindex="0" data-platform="drupal"><img class="platform-icon" src="https://cdn.simpleicons.org/drupal/0678BE" alt="Drupal logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">Drupal</span></div>
@@ -606,7 +689,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     const actionField=document.createElement("input");actionField.type="hidden";actionField.name="action";actionField.value="install";form.appendChild(actionField);
     const platformField=document.getElementById("selected_platform"),platformModal=document.getElementById("platformConfirm");
     let selectedPlatform=platformField.value,pendingPlatform="",keyVerified=false,preflightPassed=false;
-    const platformNames={custom:"Özel ZIP Paketi",drupal:"Drupal",grav:"Grav",joomla:"Joomla",moodle:"Moodle",opencart:"OpenCart",phpbb:"phpBB",prestashop:"PrestaShop",processwire:"ProcessWire",wordpress:"WordPress"};
+    const platformNames={custom:"Depo ZIP",drupal:"Drupal",grav:"Grav",joomla:"Joomla",moodle:"Moodle",opencart:"OpenCart",phpbb:"phpBB",prestashop:"PrestaShop",processwire:"ProcessWire",wordpress:"WordPress"};
     const initialInstalled=JSON.parse(document.getElementById("initialInstalledPlatforms").value||"[]");
     const initialPartial=JSON.parse(document.getElementById("initialPartialInstallations").value||"{}");
     function partialSummary(data){return Object.entries(data||{}).map(([name,item])=>name+": "+item.count+" mevcut dosya ("+(item.files||[]).join(", ")+")").join(" · ");}
@@ -885,7 +968,7 @@ header('X-Accel-Buffering: no');
 if (($_POST['action'] ?? '') === 'preflight') {
     $requestedPlatform=strtolower((string)($_POST['selected_platform']??''));
     if(!in_array($requestedPlatform,['custom','drupal','grav','joomla','moodle','opencart','phpbb','prestashop','processwire','wordpress'],true))respond('ERROR:0:Önce geçerli bir platform seçin.',400);
-    if($requestedPlatform==='custom'&&!is_array($_SESSION['package_source']??null))respond('ERROR:0:Özel ZIP paketi seçilmedi.',400);
+    if($requestedPlatform==='custom'&&!is_array($_SESSION['package_source']??null))respond('ERROR:0:URL ZIP veya Depo ZIP kaynağı seçilmedi.',400);
     $_SESSION['selected_platform']=$requestedPlatform;
     $preflightCsrf = (string)($_POST['csrf'] ?? '');
     if (empty($_SESSION['install_csrf']) || !hash_equals($_SESSION['install_csrf'], $preflightCsrf)) respond('ERROR:0:Oturum doğrulanamadı.', 403);
@@ -980,12 +1063,27 @@ if (($_POST['action'] ?? '') === 'set_package_source') {
     if($sourceType==='url'){
         $url=trim((string)($_POST['package_source_url']??''));
         try{
-            validatePublicArchiveUrl($url);
-            $probe=checkArchiveSourceBeforeDownload($url);
-            validatePublicArchiveUrl($url);
-            $_SESSION['package_source']=['type'=>'url','url'=>$url,'selected_at'=>time()];
-            respond('SUCCESS:100:ZIP bağlantısı doğrulandı. HTTP '.$probe['http'].($probe['length']>0?' · '.number_format($probe['length']).' bayt':'').' · Seçimi kaldırmak için bağlantı alanına dokunun.');
-        }catch(Throwable $e){respond('ERROR:0:Bağlantı doğrulanamadı: '.$e->getMessage(),400);}
+            $repository=repositoryArchiveFromUrl($url);
+            $sourceKind=$repository!==null?'repo':'urlzip';
+            $archiveUrl=$repository['url']??$url;
+            validatePublicArchiveUrl($archiveUrl);
+            $probe=checkArchiveSourceBeforeDownload($archiveUrl);
+            validatePublicArchiveUrl($archiveUrl);
+            $_SESSION['package_source']=[
+                'type'=>'url',
+                'url'=>$archiveUrl,
+                'original_url'=>$url,
+                'source_kind'=>$sourceKind,
+                'repository'=>$repository['repository']??'',
+                'branch'=>$repository['branch']??'',
+                'selected_at'=>time()
+            ];
+            $sourceLabel=$sourceKind==='repo'?'Depo ZIP':'URL ZIP';
+            $detail=$sourceKind==='repo'
+                ? 'Depo bağlantısı çözümlendi · '.$repository['repository'].' · '.$repository['branch'].' dalı'
+                : 'Doğrudan ZIP bağlantısı doğrulandı';
+            respond('SUCCESS:100:'.$sourceLabel.' · '.$detail.' · HTTP '.$probe['http'].($probe['length']>0?' · '.number_format($probe['length']).' bayt':'').' · Seçimi kaldırmak için bağlantı alanına dokunun.');
+        }catch(Throwable $e){respond('ERROR:0:Kaynak doğrulanamadı: '.$e->getMessage(),400);}
     }
     if($sourceType==='upload'){
         if(!isset($_FILES['package_source_file'])||!is_array($_FILES['package_source_file']))respond('ERROR:0:Önce bir ZIP dosyası seçin.',400);
@@ -1098,7 +1196,7 @@ $selectedPlatform=strtolower((string)($_SESSION['selected_platform']??$_POST['se
 $packageSource=$_SESSION['package_source']??null;
 if($packageSource!==null&&!is_array($packageSource))respond('ERROR:0:Seçili paket kaynağı oturumda geçersiz.',400);
 if(!in_array($selectedPlatform,['custom','drupal','grav','joomla','moodle','opencart','phpbb','prestashop','processwire','wordpress'],true))respond('ERROR:0:Geçersiz platform seçimi.',400);
-if($selectedPlatform==='custom'&&$packageSource===null)respond('ERROR:0:Özel ZIP paketi seçilmedi. Kaynağı yeniden seçin.',400);
+if($selectedPlatform==='custom'&&$packageSource===null)respond('ERROR:0:Depo ZIP paketi seçilmedi. Kaynağı yeniden seçin.',400);
 $installKey = (string)($_SESSION['install_key'] ?? '');
 if ($selectedPlatform === 'drupal') {
     if ($installKey === '' || !preg_match('/^[a-f0-9]{64}$/', $installKey)) respond('ERROR:0:Drupal erişim anahtarı oturumda bulunamadı. Ön kontrolleri yeniden çalıştırın.', 403);
@@ -1124,7 +1222,7 @@ if (!$preflight['ok']) {
     respond('ERROR:0:Kurulum ön testleri başarısız: ' . implode(' | ', $failed), 500);
 }
 $repairMode=false;
-$platform=$PLATFORMS[$selectedPlatform]??['label'=>'Özel ZIP Paketi','archive'=>''];
+$platform=$PLATFORMS[$selectedPlatform]??['label'=>((($packageSource['source_kind']??'')==='repo')?'Depo ZIP':((($packageSource['source_kind']??'')==='urlzip')?'URL ZIP':'Yüklenen ZIP')),'archive'=>''];
 unset($_SESSION['install_key']);
 unset($_SESSION['repair_mode']);
 unset($_SESSION['recovery_required']);
@@ -1152,7 +1250,7 @@ try {
     if(is_array($packageSource)&&($packageSource['type']??'')==='url'){
         $sourceCheck=checkArchiveSourceBeforeDownload($platform['archive']);
         validatePublicArchiveUrl($platform['archive']);
-        progress('SOURCE',100,'Özel ZIP bağlantısı erişilebilir: '.$platform['archive'].' · HTTP '.$sourceCheck['http']);
+        progress('SOURCE',100,'Seçilen kaynak erişilebilir: '.$platform['archive'].' · HTTP '.$sourceCheck['http']);
     } elseif(is_array($packageSource)&&($packageSource['type']??'')==='upload'){
         $uploadedZip=new ZipArchive();
         if($uploadedZip->open($uploadedSourcePath,ZipArchive::CHECKCONS)!==true)throw new RuntimeException('Yüklenen ZIP artık açılamıyor.');
@@ -1440,7 +1538,7 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
             failInstall('Grav arşivinde system/src/Grav.php çekirdek dosyası beklenen konumda bulunamadı. Arşiv kök yapısı doğrulanamadı.', $archive);
         }
     }
-    // Özel ZIP seçeneğinde Grav arşiv yapısı tanınırsa gerçek paket kökü otomatik olarak ayrılır.
+    // Depo ZIP veya URL ZIP seçeneğinde Grav arşiv yapısı tanınırsa gerçek paket kökü otomatik olarak ayrılır.
     if ($selectedPlatform === 'custom' && $archiveRootPrefix === '' && $zip->locateName('system/src/Grav.php') !== false) {
         $stripArchiveRoot = false;
     }
