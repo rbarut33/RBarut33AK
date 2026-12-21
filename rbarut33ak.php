@@ -606,7 +606,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     .source-help-popover li{margin:4px 0}
     .source-help-popover p{margin:7px 0}
     .source-help-page-tag{display:block;margin-top:8px;padding-top:7px;border-top:1px solid #eadfc8;color:#665b50;font-size:11px}
-    .source-status{flex:1 0 calc(100% - 42px);margin:0;padding:2px 3px;font-size:12px;color:#665b50;overflow-wrap:anywhere}.source-error-copy{display:grid;place-items:center;flex:none;width:34px;height:34px;min-height:34px;margin:0;padding:6px;border:1px solid #d9c49c;border-radius:7px;background:#fffdf7;color:#800020}.source-error-copy svg{width:20px;height:20px}.source-error-copy[hidden]{display:none}
+    .source-status{flex:1 0 calc(100% - 42px);margin:0;padding:2px 3px;font-size:12px;color:#665b50;overflow-wrap:anywhere}.source-validation{display:inline-grid;place-items:center;flex:none;width:25px;height:25px;border-radius:50%;font:700 17px/1 Arial,sans-serif}.source-validation.is-valid{color:#006400;background:#e5f4e5;border:1px solid #006400}.source-validation.is-invalid{color:#a00000;background:#fff0f0;border:1px solid #a00000}.source-validation.is-pending{color:#765d00;background:#fff7d6;border:1px solid #b58b00}.source-error-copy{display:grid;place-items:center;flex:none;width:34px;height:34px;min-height:34px;margin:0;padding:6px;border:1px solid #d9c49c;border-radius:7px;background:#fffdf7;color:#800020}.source-error-copy svg{width:20px;height:20px}.source-error-copy[hidden]{display:none}
     .source-remove-button{flex:none;width:auto;min-height:34px;margin:0;padding:7px 10px;font-size:12px}
     .source-toolbar{position:relative;display:flex;align-items:center;gap:8px;width:100%;margin:0 0 12px;padding:9px;border:1px solid #e8c98a;border-radius:10px;background:#fffaf0;flex-wrap:wrap}
     .source-toolbar input[type=url]{flex:1;min-width:0;width:auto;margin:0;min-height:44px;padding:9px 11px;font:14px Arial,sans-serif}
@@ -659,7 +659,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<header class="brand-header" id="brandHeader"><img src="https://raw.githubusercontent.com/rbarut33/RBarut33-tema/main/assets/img/logo.png" alt="RB"><span>Aktarma ve Kurulum</span></header>';
 
     echo '<form id="installer" autocomplete="off" enctype="multipart/form-data"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '"><input type="hidden" id="selected_platform" name="selected_platform" value=""><input type="hidden" id="initialInstalledPlatforms" value="' . $initialInstalledJson . '"><input type="hidden" id="initialPartialInstallations" value="' . $initialPartialJson . '">';
-    echo '<section class="step active" data-step="1"><div class="source-toolbar" id="packageSourceToolbar"><input type="hidden" id="packageSourceState" value="' . htmlspecialchars((string)(($_SESSION['package_source']['type']??'')), ENT_QUOTES, 'UTF-8') . '"><button type="button" class="source-upload-trigger" id="choosePackageFile" aria-label="Özel ZIP dosyası seç" title="Özel ZIP dosyası seç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><input type="url" id="packageSourceUrl" name="package_source_url" inputmode="url" placeholder="Özel bağlantı, URL ZIP bağlantısını yapıştırın" aria-label="URL ZIP bağlantısı (HTTPS)"><button type="button" class="source-help-trigger" id="packageSourceHelpButton" aria-label="Paket kaynağı hakkında bilgi" aria-expanded="false" aria-controls="packageSourceHelp">?</button><div class="source-help-popover" id="packageSourceHelp" role="note" hidden><strong>Paket aktarma seçenekleri</strong><p>Soldaki simgeyle cihazınızdan Özel ZIP dosyası seçebilirsiniz. Yanındaki alana doğrudan URL ZIP bağlantısı yapıştırabilirsiniz. GitHub, GitLab, Bitbucket ve Codeberg depo bağlantıları (.git, depo sayfası veya desteklenen dal bağlantısı) da tanınır; varsayılan dal otomatik belirlenerek Özel ZIP arşivine dönüştürülür.</p><p>Depo bağlantıları desteklenen sağlayıcılardan olmalıdır; özel/gizli depolar erişim anahtarı gerektirdiğinden desteklenmez. Paket, kurulum aracının dosya aktarım yapısına uygun olmalıdır. Bağlantı kontrolünde sorun çıkarsa uyarının yanındaki kopyalama simgesiyle hata metnini kopyalayıp destek için gönderebilirsiniz.</p></div><input type="file" id="packageSourceFile" name="package_source_file" accept=".zip,application/zip,application/x-zip-compressed" hidden><p id="packageSourceStatus" class="source-status" role="status" aria-live="polite" hidden></p><button type="button" id="copyPackageSourceError" class="source-error-copy" aria-label="Hata mesajını kopyala" title="Hata mesajını kopyala" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="platform-scroll"><div id="platformList">
+    echo '<section class="step active" data-step="1"><div class="source-toolbar" id="packageSourceToolbar"><input type="hidden" id="packageSourceState" value="' . htmlspecialchars((string)(($_SESSION['package_source']['type']??'')), ENT_QUOTES, 'UTF-8') . '"><button type="button" class="source-upload-trigger" id="choosePackageFile" aria-label="Özel ZIP dosyası seç" title="Özel ZIP dosyası seç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><input type="url" id="packageSourceUrl" name="package_source_url" inputmode="url" placeholder="URL ZIP bağlantısını yapıştırın" aria-label="URL ZIP bağlantısı (HTTPS)"><button type="button" class="source-help-trigger" id="packageSourceHelpButton" aria-label="Paket kaynağı hakkında bilgi" aria-expanded="false" aria-controls="packageSourceHelp">?</button><div class="source-help-popover" id="packageSourceHelp" role="note" hidden><strong>Paket aktarma seçenekleri</strong><p>Soldaki simgeyle cihazınızdan Özel ZIP dosyası seçebilirsiniz. Yanındaki alana doğrudan URL ZIP bağlantısı yapıştırabilirsiniz. GitHub, GitLab, Bitbucket ve Codeberg depo bağlantıları (.git, depo sayfası veya desteklenen dal bağlantısı) da tanınır; varsayılan dal otomatik belirlenerek URL ZIP arşivine dönüştürülür.</p><p>GitHub, GitLab, Bitbucket ve Codeberg bağlantıları herkese açık olmalıdır; erişim gerektiren özel bağlantılar desteklenmez. Paket, kurulum aracının dosya aktarım yapısına uygun olmalıdır. Bağlantı kontrolünde sorun çıkarsa uyarının yanındaki kopyalama simgesiyle hata metnini kopyalayıp destek için gönderebilirsiniz.</p></div><input type="file" id="packageSourceFile" name="package_source_file" accept=".zip,application/zip,application/x-zip-compressed" hidden><p id="packageSourceStatus" class="source-status" role="status" aria-live="polite" hidden></p><button type="button" id="copyPackageSourceError" class="source-error-copy" aria-label="Hata mesajını kopyala" title="Hata mesajını kopyala" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="platform-scroll"><div id="platformList">
 <div class="platform-group"><h4>CMS</h4><div class="platform-list">
 <div class="platform-choice" role="button" tabindex="0" data-platform="wordpress"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=wordpress.org&amp;sz=128" alt="WordPress logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">WordPress</span></div>
 <div class="platform-choice" role="button" tabindex="0" data-platform="drupal"><img class="platform-icon" src="https://cdn.simpleicons.org/drupal/0678BE" alt="Drupal logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">Drupal</span></div>
@@ -671,7 +671,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 <div class="platform-choice" role="button" tabindex="0" data-platform="prestashop"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=prestashop.com&amp;sz=128" alt="PrestaShop logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">PrestaShop</span></div>
 <div class="platform-choice" role="button" tabindex="0" data-platform="opencart"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=opencart.com&amp;sz=128" alt="OpenCart logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">OpenCart</span></div></div></div>
 <div class="platform-group"><h4>Eğitim</h4><div class="platform-list"><div class="platform-choice" role="button" tabindex="0" data-platform="moodle"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=moodle.org&amp;sz=128" alt="Moodle logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">Moodle</span></div></div></div>
-</div></div><div id="platformInfo" class="mode-card" hidden><strong id="platformInfoName"></strong><p id="platformInfoDescription"></p><p id="platformInfoVersion"></p></div><ul class="check-list" id="preflightChecks" hidden><li>Sunucu kontrolü başlatılıyor...</li></ul><p id="preflightStatus" role="status" hidden></p><div class="actions"><button type="button" class="secondary back" data-back="1" disabled>Geri</button><button type="button" class="green" id="cleanupButton">Temizle</button><button type="button" class="next" data-next="2" id="preflightNext" disabled>İleri</button></div></section>';
+</div></div><div id="platformInfo" class="mode-card" hidden><strong id="platformInfoName"></strong><p id="platformInfoDescription"></p><p id="platformInfoVersion"></p></div><ul class="check-list" id="preflightChecks" hidden><li>Sunucu kontrolü başlatılıyor...</li></ul><p id="preflightStatus" role="status" hidden></p><div class="actions"><button type="button" class="secondary back" data-back="1" disabled>Geri</button><button type="button" class="green" id="cleanupButton">Temizle</button><span id="packageSourceValidation" class="source-validation" role="status" aria-live="polite" hidden></span><button type="button" class="next" data-next="2" id="preflightNext" disabled>İleri</button></div></section>';
     echo '<div id="platformConfirm" class="modal-backdrop" hidden><div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="platformConfirmTitle"><b id="platformConfirmTitle">Kurulum onayı</b><p id="platformConfirmText"></p><div class="actions"><button type="button" class="secondary" id="cancelPlatformChange">Vazgeç</button><button type="button" id="confirmPlatformChange">Evet, devam et</button></div></div></div>';
     echo '<section class="step" data-step="2"><div class="step-count">AŞAMA 2 / 4</div><p class="step-help">Seçilen platform: <strong id="selectedPlatformStep2">Drupal</strong></p><h3>Kurulum hazırlığı</h3><p>Platforma ait kurulum hazırlıkları tamamlanır. Drupal için özel erişim anahtarı doğrulaması uygulanır.</p>';
     
@@ -782,10 +782,19 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     });
     document.getElementById("reloadAfterCleanup").addEventListener("click",()=>window.location.reload());
     const sourceUrlInput=document.getElementById("packageSourceUrl"),sourceFileInput=document.getElementById("packageSourceFile");
-    const sourceStatus=document.getElementById("packageSourceStatus"),choosePackageFile=document.getElementById("choosePackageFile"),copySourceError=document.getElementById("copyPackageSourceError");
+    const sourceStatus=document.getElementById("packageSourceStatus"),choosePackageFile=document.getElementById("choosePackageFile"),copySourceError=document.getElementById("copyPackageSourceError"),sourceValidation=document.getElementById("packageSourceValidation");
     const sourceHelpButton=document.getElementById("packageSourceHelpButton"),sourceHelp=document.getElementById("packageSourceHelp");
     const sourceInitial=document.getElementById("packageSourceState");
     let activePackageSource=sourceInitial?sourceInitial.value:"";
+    let sourceVerified=false;
+    function paintSourceValidation(state,message){
+      if(!sourceValidation)return;
+      sourceValidation.hidden=!state;
+      sourceValidation.className="source-validation"+(state==="valid"?" is-valid":state==="invalid"?" is-invalid":state==="pending"?" is-pending":"");
+      sourceValidation.textContent=state==="valid"?"✓":state==="invalid"?"✕":state==="pending"?"…":"";
+      sourceValidation.title=message||"";
+      sourceValidation.setAttribute("aria-label",message||"");
+    }
     function paintPackageSource(){
       const locked=!!activePackageSource;
       sourceUrlInput.disabled=locked&&activePackageSource==="upload";sourceUrlInput.readOnly=locked&&activePackageSource==="url";
@@ -810,12 +819,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         selectedPlatform="";platformField.value="";preflightPassed=false;keyVerified=false;
         document.querySelector(".platform-scroll").hidden=false;document.getElementById("platformInfo").hidden=true;
         document.getElementById("preflightChecks").hidden=true;document.getElementById("preflightStatus").hidden=true;
-        preflightNextButton.disabled=true;paintPlatform();sourceStatus.textContent="";sourceStatus.hidden=true;paintPackageSource();return true;
+        preflightNextButton.disabled=true;paintPlatform();sourceStatus.textContent="";sourceStatus.hidden=true;sourceVerified=false;paintSourceValidation("");updateUrlNextState();paintPackageSource();return true;
       }catch(error){sourceStatus.hidden=false;sourceStatus.style.color="#8b1e1e";sourceStatus.textContent=error.message;return false;}
     }
     async function sourceAction(type){
       const data=new FormData(form);data.set("action","set_package_source");data.set("package_source_type",type);
-      sourceStatus.hidden=false;sourceStatus.style.color="#665b50";sourceStatus.textContent="Paket kaynağı kontrol ediliyor...";
+      sourceVerified=false;paintSourceValidation("pending","Paket kaynağı doğrulanıyor.");sourceStatus.hidden=false;sourceStatus.style.color="#665b50";sourceStatus.textContent="Paket kaynağı kontrol ediliyor...";updateUrlNextState();
       sourceUrlInput.readOnly=true;choosePackageFile.disabled=true;
       try{
         const response=await fetch(location.href,{method:"POST",body:data,cache:"no-store"});
@@ -827,10 +836,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         document.querySelector(".platform-scroll").hidden=true;document.getElementById("preflightChecks").hidden=false;document.getElementById("preflightStatus").hidden=false;
         paintPlatform();paintPackageSource();
         const checked=await runPreflight();
+        sourceVerified=!!checked;
+        paintSourceValidation(checked?"valid":"invalid",checked?"Paket kaynağı ve sunucu ön kontrolleri başarılı.":"Ön kontroller başarısız. Hataları giderip yeniden deneyin.");
         updateUrlNextState();
         return checked;
       }catch(error){
-        sourceStatus.textContent="Paket kaynağı seçilemedi. "+error.message;
+        sourceVerified=false;paintSourceValidation("invalid","Geçersiz kaynak: "+error.message);
+        sourceStatus.textContent="Geçersiz kaynak. "+error.message;
         sourceStatus.style.color="#8b1e1e";
         sourceStatus.hidden=false;
         if(copySourceError)copySourceError.hidden=false;
@@ -859,11 +871,17 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     sourceFileInput.addEventListener("change",()=>{if(sourceFileInput.files&&sourceFileInput.files.length)sourceAction("upload");});
     const preflightNextButton=document.getElementById("preflightNext");
     function updateUrlNextState(){
-      if(installedPlatformKey){preflightNextButton.disabled=true;return;}
-      if(activePackageSource){preflightNextButton.disabled=!preflightPassed;return;}
-      preflightNextButton.disabled=!sourceUrlInput.value.trim();
+      const customAttempt=!!activePackageSource||!!sourceUrlInput.value.trim()||platformField.value==="custom";
+      if(customAttempt){
+        const ready=!!activePackageSource&&sourceVerified&&preflightPassed&&!installedPlatformKey;
+        preflightNextButton.hidden=!ready;
+        preflightNextButton.disabled=!ready;
+        return;
+      }
+      preflightNextButton.hidden=false;
+      preflightNextButton.disabled=!!installedPlatformKey||!preflightPassed;
     }
-    sourceUrlInput.addEventListener("input",updateUrlNextState);
+    sourceUrlInput.addEventListener("input",()=>{sourceVerified=false;paintSourceValidation("");updateUrlNextState();});
     sourceUrlInput.addEventListener("paste",()=>setTimeout(updateUrlNextState,0));
     sourceUrlInput.addEventListener("keydown",event=>{
       if(event.key==="Enter"){
@@ -874,7 +892,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     sourceHelpButton.addEventListener("click",()=>{const open=sourceHelp.hidden;sourceHelp.hidden=!open;sourceHelpButton.setAttribute("aria-expanded",String(open));});
     document.addEventListener("click",event=>{if(!sourceHelp.contains(event.target)&&!sourceHelpButton.contains(event.target)){sourceHelp.hidden=true;sourceHelpButton.setAttribute("aria-expanded","false");}});
     paintPackageSource();
-    if(activePackageSource){selectedPlatform="custom";platformField.value="custom";document.querySelector(".platform-scroll").hidden=true;document.getElementById("preflightChecks").hidden=false;document.getElementById("preflightStatus").hidden=false;paintPlatform();runPreflight().then(updateUrlNextState);}
+    if(activePackageSource){selectedPlatform="custom";platformField.value="custom";document.querySelector(".platform-scroll").hidden=true;document.getElementById("preflightChecks").hidden=false;document.getElementById("preflightStatus").hidden=false;paintPlatform();runPreflight().then(ok=>{sourceVerified=!!ok;paintSourceValidation(ok?"valid":"invalid",ok?"Paket kaynağı ve sunucu ön kontrolleri başarılı.":"Paket kaynağı veya sunucu ön kontrolleri başarısız.");updateUrlNextState();});}else{updateUrlNextState();}
 
     if(initialInstalled.length){document.getElementById("preflightStatus").textContent="Kurulu platform otomatik tespit edildi.";document.getElementById("preflightChecks").innerHTML="<li>Kurulu platform: "+initialInstalled.join(", ")+"</li>";}
     else if(Object.keys(initialPartial).length){document.getElementById("preflightStatus").textContent="Önceki denemeden kalan dosyalar bulundu. "+partialSummary(initialPartial)+". Devam edildiğinde mevcut dosyalar korunacak, yalnızca eksik dosyalar eklenecek.";document.getElementById("preflightStatus").style.color="#8b1e1e";document.getElementById("preflightChecks").innerHTML="<li>Mevcut dosyalar tespit edildi; bunlar yeniden yüklenmeyecek.</li>";}
@@ -1090,7 +1108,7 @@ if (($_POST['action'] ?? '') === 'set_package_source') {
             ];
             $sourceLabel='URL ZIP';
             $detail=$sourceKind==='repo'
-                ? 'Depo bağlantısı çözümlendi · '.$repository['repository'].' · '.$repository['branch'].' dalı'
+                ? 'URL ZIP bağlantısı çözümlendi · '.$repository['repository'].' · '.$repository['branch'].' dalı'
                 : 'Doğrudan ZIP bağlantısı doğrulandı';
             respond('SUCCESS:100:'.$sourceLabel.' · '.$detail.' · HTTP '.$probe['http'].($probe['length']>0?' · '.number_format($probe['length']).' bayt':'').' · Seçimi kaldırmak için bağlantı alanına dokunun.');
         }catch(Throwable $e){respond('ERROR:0:Kaynak doğrulanamadı: '.$e->getMessage(),400);}
@@ -1117,7 +1135,7 @@ if (($_POST['action'] ?? '') === 'set_package_source') {
             }
         }
         $entries=$zip->numFiles;$zip->close();
-        $_SESSION['package_source']=['type'=>'upload','source_kind'=>'depo','path'=>$stored,'name'=>$original,'size'=>$size,'entries'=>$entries,'selected_at'=>time()];
+        $_SESSION['package_source']=['type'=>'upload','source_kind'=>'customzip','path'=>$stored,'name'=>$original,'size'=>$size,'entries'=>$entries,'selected_at'=>time()];
         respond('SUCCESS:100:'.$original.' doğrulandı ('.number_format($size).' bayt, '.$entries.' arşiv öğesi). Seçimi kaldırmak için bu alana dokunun.');
     }
     respond('ERROR:0:Geçersiz kaynak türü.',400);
