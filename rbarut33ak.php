@@ -140,6 +140,7 @@ function repositoryArchiveFromUrl(string $input): ?array {
         || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) return null;
     $host = strtolower((string)$parts['host']);
     $path = trim((string)($parts['path'] ?? ''), '/');
+    if (preg_match('/\\.zip$/i', $path)) return null;
     if (!in_array($host, ['github.com', 'gitlab.com', 'bitbucket.org', 'codeberg.org'], true)) return null;
     $segments = array_values(array_filter(explode('/', $path), static fn($v) => $v !== ''));
     if (count($segments) < 2) return null;
@@ -148,14 +149,23 @@ function repositoryArchiveFromUrl(string $input): ?array {
     if ($host === 'github.com' && count($segments) >= 4 && $segments[2] === 'tree') {
         $branch = implode('/', array_slice($segments, 3));
         $projectSegments = array_slice($segments, 0, 2);
-    } elseif ($host === 'gitlab.com' && count($segments) >= 5 && $segments[count($segments) - 3] === '-' && $segments[count($segments) - 2] === 'tree') {
-        $branch = implode('/', array_slice($segments, count($segments) - 1));
-        $projectSegments = array_slice($segments, 0, count($segments) - 3);
+    } elseif ($host === 'gitlab.com') {
+        $treeMarker = false;
+        for ($j = 0; $j < count($segments) - 2; $j++) {
+            if ($segments[$j] === '-' && ($segments[$j + 1] ?? '') === 'tree') {
+                $treeMarker = $j;
+                break;
+            }
+        }
+        if ($treeMarker !== false) {
+            $projectSegments = array_slice($segments, 0, $treeMarker);
+            $branch = implode('/', array_slice($segments, $treeMarker + 2));
+        }
     } elseif ($host === 'bitbucket.org' && count($segments) >= 4 && $segments[2] === 'src') {
         $branch = $segments[3];
         $projectSegments = array_slice($segments, 0, 2);
-    } elseif ($host === 'codeberg.org' && count($segments) >= 4 && $segments[2] === 'src') {
-        $branch = $segments[3];
+    } elseif ($host === 'codeberg.org' && count($segments) >= 5 && $segments[2] === 'src' && $segments[3] === 'branch') {
+        $branch = implode('/', array_slice($segments, 4));
         $projectSegments = array_slice($segments, 0, 2);
     }
     if (count($projectSegments) < 2) return null;
