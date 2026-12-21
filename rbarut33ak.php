@@ -170,7 +170,19 @@ function checkArchiveSourceBeforeDownload(string $url): array {
     $probeOk = ($getHttp === 200 || $getHttp === 206) && $received > 0
         && ($getResult === true || $probeStoppedEarly);
     if (!$probeOk) {
-        throw new RuntimeException('Paketin gerçek indirme bağlantısı doğrulanamadı (HEAD HTTP ' . $headHttp . ', GET HTTP ' . $getHttp . ', alınan ilk veri ' . $received . ' bayt).' . ($getError !== '' ? ' ' . $getError : ''));
+        if ($getHttp === 404) {
+            throw new RuntimeException('Sunucu HTTP 404 yanıtı verdi: ZIP dosyası bu adreste bulunamadı. Bağlantının tamamını, depo adını ve dal adını kontrol edin. GitHub arşivlerinde /archive/main.zip veya /archive/refs/heads/main.zip biçimini deneyin.');
+        }
+        if ($getHttp === 403 || $getHttp === 401) {
+            throw new RuntimeException('Sunucu HTTP ' . $getHttp . ' yanıtı verdi: Paket herkese açık olmayabilir, erişim kısıtlanmış olabilir veya indirme isteği sınırlandırılmış olabilir.');
+        }
+        if ($getHttp >= 500) {
+            throw new RuntimeException('Paket sağlayıcısı geçici bir sunucu hatası verdi (HTTP ' . $getHttp . '). Bir süre sonra yeniden deneyin.');
+        }
+        if ($getHttp === 0) {
+            throw new RuntimeException('Paket sunucusuna ulaşılamadı. İnternet bağlantısını, HTTPS erişimini ve alan adının durumunu kontrol edin.');
+        }
+        throw new RuntimeException('Sunucu ZIP içeriğini doğrulayamadı (HTTP ' . $getHttp . ', alınan veri ' . $received . ' bayt). Bağlantı doğrudan indirilebilir bir ZIP dosyasına yönelmeli ve dosya boş olmamalıdır.');
     }
     return ['http' => $getHttp, 'length' => $length, 'probe_bytes' => $received];
 }
@@ -475,7 +487,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     .source-help-popover li{margin:4px 0}
     .source-help-popover p{margin:7px 0}
     .source-help-page-tag{display:block;margin-top:8px;padding-top:7px;border-top:1px solid #eadfc8;color:#665b50;font-size:11px}
-    .source-status{flex:1 0 100%;margin:0;padding:2px 3px;font-size:12px;color:#665b50}
+    .source-status{flex:1 0 calc(100% - 42px);margin:0;padding:2px 3px;font-size:12px;color:#665b50;overflow-wrap:anywhere}.source-error-copy{display:grid;place-items:center;flex:none;width:34px;height:34px;min-height:34px;margin:0;padding:6px;border:1px solid #d9c49c;border-radius:7px;background:#fffdf7;color:#800020}.source-error-copy svg{width:20px;height:20px}.source-error-copy[hidden]{display:none}
     .source-remove-button{flex:none;width:auto;min-height:34px;margin:0;padding:7px 10px;font-size:12px}
     .source-toolbar{position:relative;display:flex;align-items:center;gap:8px;width:100%;margin:0 0 12px;padding:9px;border:1px solid #e8c98a;border-radius:10px;background:#fffaf0;flex-wrap:wrap}
     .source-toolbar input[type=url]{flex:1;min-width:0;width:auto;margin:0;min-height:44px;padding:9px 11px;font:14px Arial,sans-serif}
@@ -528,7 +540,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<header class="brand-header" id="brandHeader"><img src="https://raw.githubusercontent.com/rbarut33/RBarut33-tema/main/assets/img/logo.png" alt="RB"><span>Aktarma ve Kurulum</span></header>';
 
     echo '<form id="installer" autocomplete="off" enctype="multipart/form-data"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '"><input type="hidden" id="selected_platform" name="selected_platform" value=""><input type="hidden" id="initialInstalledPlatforms" value="' . $initialInstalledJson . '"><input type="hidden" id="initialPartialInstallations" value="' . $initialPartialJson . '">';
-    echo '<section class="step active" data-step="1"><div class="source-toolbar" id="packageSourceToolbar"><input type="hidden" id="packageSourceState" value="' . htmlspecialchars((string)(($_SESSION['package_source']['type']??'')), ENT_QUOTES, 'UTF-8') . '"><button type="button" class="source-upload-trigger" id="choosePackageFile" aria-label="Cihazdan ZIP dosyası seç" title="Cihazdan ZIP dosyası seç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><input type="url" id="packageSourceUrl" name="package_source_url" inputmode="url" placeholder="ZIP bağlantısını buraya yapıştırın" aria-label="Doğrudan ZIP bağlantısı (HTTPS)"><button type="button" class="source-help-trigger" id="packageSourceHelpButton" aria-label="Paket kaynağı hakkında bilgi" aria-expanded="false" aria-controls="packageSourceHelp">?</button><div class="source-help-popover" id="packageSourceHelp" role="note" hidden><strong>Paket aktarma seçenekleri</strong><p>Soldaki simgeyle cihazınızdan bir ZIP dosyası seçebilir veya yanındaki alana doğrudan HTTPS ZIP bağlantısı yapıştırabilirsiniz. Bağlantı ZIP dosyasına doğrudan ulaşmalıdır. Seçtiğiniz paket, kuracağınız platformla uyumlu olmalıdır.</p></div><input type="file" id="packageSourceFile" name="package_source_file" accept=".zip,application/zip,application/x-zip-compressed" hidden><p id="packageSourceStatus" class="source-status" role="status" aria-live="polite" hidden></p></div><div class="platform-scroll"><div id="platformList">
+    echo '<section class="step active" data-step="1"><div class="source-toolbar" id="packageSourceToolbar"><input type="hidden" id="packageSourceState" value="' . htmlspecialchars((string)(($_SESSION['package_source']['type']??'')), ENT_QUOTES, 'UTF-8') . '"><button type="button" class="source-upload-trigger" id="choosePackageFile" aria-label="Cihazdan ZIP dosyası seç" title="Cihazdan ZIP dosyası seç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><input type="url" id="packageSourceUrl" name="package_source_url" inputmode="url" placeholder="ZIP bağlantısını buraya yapıştırın" aria-label="Doğrudan ZIP bağlantısı (HTTPS)"><button type="button" class="source-help-trigger" id="packageSourceHelpButton" aria-label="Paket kaynağı hakkında bilgi" aria-expanded="false" aria-controls="packageSourceHelp">?</button><div class="source-help-popover" id="packageSourceHelp" role="note" hidden><strong>Paket aktarma seçenekleri</strong><p>Soldaki simgeyle cihazınızdan ZIP dosyası yükleyebilir veya alana HTTPS üzerinden erişilebilen ZIP indirme bağlantısı yapıştırabilirsiniz. GitHub depo arşivleri (ör. <code>github.com/kullanici/depo/archive/main.zip</code> ve <code>github.com/kullanici/depo/archive/refs/heads/main.zip</code>), GitHub Releases ZIP dosyaları ve diğer sunuculardaki doğrudan .zip indirme adresleri desteklenir.</p><p>Normal depo sayfası, dosya görüntüleme sayfası veya ZIP içermeyen bir web sayfası doğrudan indirme bağlantısı değildir. Paket, seçtiğiniz platformla uyumlu olmalıdır. Bağlantı kontrolünde sorun çıkarsa uyarının yanındaki kopyalama simgesiyle hata metnini kopyalayıp destek için gönderebilirsiniz.</p></div><input type="file" id="packageSourceFile" name="package_source_file" accept=".zip,application/zip,application/x-zip-compressed" hidden><p id="packageSourceStatus" class="source-status" role="status" aria-live="polite" hidden></p><button type="button" id="copyPackageSourceError" class="source-error-copy" aria-label="Hata mesajını kopyala" title="Hata mesajını kopyala" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="platform-scroll"><div id="platformList">
 <div class="platform-group"><h4>CMS</h4><div class="platform-list">
 <div class="platform-choice" role="button" tabindex="0" data-platform="wordpress"><img class="platform-icon" src="https://www.google.com/s2/favicons?domain=wordpress.org&amp;sz=128" alt="WordPress logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">WordPress</span></div>
 <div class="platform-choice" role="button" tabindex="0" data-platform="drupal"><img class="platform-icon" src="https://cdn.simpleicons.org/drupal/0678BE" alt="Drupal logosu" loading="lazy" referrerpolicy="no-referrer"><span class="platform-name">Drupal</span></div>
@@ -650,7 +662,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     });
     document.getElementById("reloadAfterCleanup").addEventListener("click",()=>window.location.reload());
     const sourceUrlInput=document.getElementById("packageSourceUrl"),sourceFileInput=document.getElementById("packageSourceFile");
-    const sourceStatus=document.getElementById("packageSourceStatus"),choosePackageFile=document.getElementById("choosePackageFile");
+    const sourceStatus=document.getElementById("packageSourceStatus"),choosePackageFile=document.getElementById("choosePackageFile"),copySourceError=document.getElementById("copyPackageSourceError");
     const sourceHelpButton=document.getElementById("packageSourceHelpButton"),sourceHelp=document.getElementById("packageSourceHelp");
     const sourceInitial=document.getElementById("packageSourceState");
     let activePackageSource=sourceInitial?sourceInitial.value:"";
@@ -661,6 +673,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       sourceUrlInput.setAttribute("aria-label",locked?"Seçili ZIP kaynağı; kaldırmak için dokunun":"Doğrudan ZIP bağlantısı (HTTPS)");
       choosePackageFile.setAttribute("aria-label",locked?"Seçili ZIP dosyasını kaldır":"Cihazdan ZIP dosyası seç");
       sourceStatus.hidden=!locked;
+      if(copySourceError)copySourceError.hidden=true;
       if(locked&&!sourceStatus.textContent)sourceStatus.textContent=activePackageSource==="url"?"ZIP bağlantısı seçildi. Kaldırmak için alana dokunun.":"ZIP dosyası yüklendi. Kaldırmak için simgeye dokunun.";
     }
     async function removePackageSource(){
@@ -688,10 +701,26 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         if(sourceFileInput)sourceFileInput.value="";
         paintPackageSource();
       }catch(error){
-        sourceStatus.textContent=error.message;sourceStatus.style.color="#8b1e1e";
+        sourceStatus.textContent="Paket kaynağı seçilemedi. "+error.message;
+        sourceStatus.style.color="#8b1e1e";
+        sourceStatus.hidden=false;
+        if(copySourceError)copySourceError.hidden=false;
         sourceUrlInput.readOnly=false;choosePackageFile.disabled=false;
       }
     }
+    if(copySourceError)copySourceError.addEventListener("click",async()=>{
+      const warning=sourceStatus?sourceStatus.textContent:"";
+      try{
+        if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(warning);
+        else{
+          const temp=document.createElement("textarea");temp.value=warning;temp.style.position="fixed";temp.style.opacity="0";document.body.appendChild(temp);temp.select();
+          const copied=document.execCommand("copy");temp.remove();if(!copied)throw new Error("Kopyalama başarısız");
+        }
+        copySourceError.setAttribute("aria-label","Hata mesajı kopyalandı");copySourceError.title="Hata mesajı kopyalandı";
+      }catch(error){
+        sourceStatus.textContent=warning+" (Metni seçerek cihazınızın Kopyala komutunu kullanabilirsiniz.)";
+      }
+    });
     choosePackageFile.addEventListener("click",async()=>{if(activePackageSource){await removePackageSource();return;}sourceFileInput.click();});
     sourceUrlInput.addEventListener("click",async()=>{if(activePackageSource){await removePackageSource();}});
     sourceFileInput.addEventListener("change",()=>{if(sourceFileInput.files&&sourceFileInput.files.length)sourceAction("upload");});
