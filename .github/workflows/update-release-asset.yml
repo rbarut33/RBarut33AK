@@ -1,4 +1,5 @@
 name: Update installer Release asset
+# Push-triggered validation and replacement of the v1 download asset.
 
 on:
   push:
