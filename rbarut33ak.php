@@ -703,7 +703,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<div id="cleanupConfirmModal" class="modal-backdrop" hidden><div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="cleanupConfirmTitle"><b id="cleanupConfirmTitle">Tüm site dosyaları kaldırılsın mı?</b><p>Bu işlem yayın dizinindeki listelenen bütün dosya ve klasörleri kalıcı olarak siler. Yalnızca rbarut33ak.php kurulum aracı korunur. İşlem geri alınamaz. Devam etmek istediğinizi onaylayın.</p><div class="actions"><button type="button" class="secondary" id="cancelCleanupConfirm">Vazgeç</button><button type="button" class="danger" id="confirmCleanupStart">Evet, temizle</button></div></div></div>';
     echo '<section class="step" data-step="4"><div class="step-count">AŞAMA 4 / 4</div><h3 style="color:#006400">Tebrikler, <span id="installedPlatformName">Drupal</span> kuruldu!</h3><p><strong id="installedPlatformSummary">Drupal</strong> platformunun tam kurulum paketi yayın dizinine aktarıldı. Kurulumu tamamlamak için platformun kendi kurulum sihirbazını açın.</p><p class="step-help">Yükleyici dosyası rbarut33ak.php korundu.</p><div class="actions"><button type="button" class="secondary back" data-back="3">Geri</button><button type="button" id="goSite">Kurulum sihirbazını aç</button></div><p class="step-help">Kurulum sihirbazı açılmazsa işlem kayıtlarını kontrol edin.</p></section>';
     echo '</form>';
-    echo '<section class="step" data-step="8"><div class="component-manager" id="componentManager"><div class="component-manager-card"><div class="component-manager-head"><div class="component-manager-identity"><img id="componentManagerLogo" alt=""><div class="component-manager-platform-meta"><strong id="componentManagerTitle">Platform</strong><span>Kurulum platformu</span><small><i aria-hidden="true"></i> Kurulu</small></div></div><button type="button" class="danger component-remove-platform" id="removeInstalledPlatform" aria-label="Platform kurulumunu kaldır" title="Platformu ve bileşenlerini kaldır"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="component-manager-grid"><section class="component-group" id="themePanel"><h3 class="component-group-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c4.5-1 7.5-3.5 9.5-7.5L19 7l-2-2-5.5 5.5C7.5 12.5 5 15.5 4 20Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="m14 8 2 2M4 20l4-1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Temalar</h3><div class="source-toolbar component-source-toolbar"><button type="button" class="source-upload-trigger component-upload-trigger" id="chooseThemeFile" aria-label="Tema ZIP dosyası seç" title="Tema ZIP dosyası seç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="source-url-wrap component-url-field"><input type="url" id="themeUrlInput" placeholder="ZIP / URL" aria-label="Tema ZIP veya URL bağlantısı"><button type="button" id="themeUrlCheck" class="source-url-check">Kontrol</button></div><input type="file" id="themeZipInput" accept=".zip,application/zip,application/x-zip-compressed" hidden></div><p class="component-manager-message" id="themeManagerMessage"></p><ul class="component-list" id="themeComponentList"><li class="component-empty">Yüklenmiş tema bulunamadı.</li></ul></section><section class="component-group" id="pluginPanel"><h3 class="component-group-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a2 2 0 1 1 4 0v2h3a2 2 0 0 1 2 2v3h2a2 2 0 1 1 0 4h-2v3a2 2 0 0 1-2 2h-3v-2a2 2 0 1 0-4 0v2H6a2 2 0 0 1-2-2v-3h2a2 2 0 1 0 0-4H4V8a2 2 0 0 1 2-2h3V4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Eklentiler</h3><div class="source-toolbar component-source-toolbar"><button type="button" class="source-upload-trigger component-upload-trigger" id="choosePluginFile" aria-label="Eklenti ZIP dosyası seç" title="Eklenti ZIP dosyası seç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="source-url-wrap component-url-field"><input type="url" id="pluginUrlInput" placeholder="ZIP / URL" aria-label="Eklenti ZIP veya URL bağlantısı"><button type="button" id="pluginUrlCheck" class="source-url-check">Kontrol</button></div><input type="file" id="pluginZipInput" accept=".zip,application/zip,application/x-zip-compressed" hidden></div><p class="component-manager-message" id="pluginManagerMessage"></p><ul class="component-list" id="pluginComponentList"><li class="component-empty">Yüklenmiş eklenti bulunamadı.</li></ul></section></div><div class="actions"><button type="button" class="secondary" id="backComponentManager">Geri</button></div></div></div></section>';
+    echo '<section class="step" data-step="8"><div class="component-manager" id="componentManager"><div class="component-manager-card"><div class="component-manager-head"><div class="component-manager-identity"><img id="componentManagerLogo" alt=""><div class="component-manager-platform-meta"><strong id="componentManagerTitle">Platform</strong><span>Kurulum platformu</span><small><i aria-hidden="true"></i> Kurulu</small></div></div><button type="button" class="secondary" id="prepareGravSite" hidden>Defter temasını ve yönetim panelini hazırla</button><button type="button" class="danger component-remove-platform" id="removeInstalledPlatform" aria-label="Platform kurulumunu kaldır" title="Platformu ve bileşenlerini kaldır"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="component-manager-grid"><section class="component-group" id="themePanel"><h3 class="component-group-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a1.8 1.8 0 0 0 1.3-3.1 1.7 1.7 0 0 1 1.2-2.9H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10" cy="7.5" r="1" fill="currentColor"/><circle cx="15" cy="8" r="1" fill="currentColor"/><circle cx="17" cy="12" r="1" fill="currentColor"/></svg>Temalar</h3><div class="source-toolbar component-source-toolbar"><button type="button" class="source-upload-trigger component-upload-trigger" id="chooseThemeFile" aria-label="Tema ZIP dosyası seç" title="Tema ZIP dosyası seç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="source-url-wrap component-url-field"><input type="url" id="themeUrlInput" placeholder="ZIP / URL" aria-label="Tema ZIP veya URL bağlantısı"><button type="button" id="themeUrlCheck" class="source-url-check">Kontrol</button></div><input type="file" id="themeZipInput" accept=".zip,application/zip,application/x-zip-compressed" hidden></div><p class="component-manager-message" id="themeManagerMessage"></p><ul class="component-list" id="themeComponentList"><li class="component-empty">Yüklenmiş tema bulunamadı.</li></ul></section><section class="component-group" id="pluginPanel"><h3 class="component-group-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a2 2 0 1 1 4 0v2h3a2 2 0 0 1 2 2v3h2a2 2 0 1 1 0 4h-2v3a2 2 0 0 1-2 2h-3v-2a2 2 0 1 0-4 0v2H6a2 2 0 0 1-2-2v-3h2a2 2 0 1 0 0-4H4V8a2 2 0 0 1 2-2h3V4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Eklentiler</h3><div class="source-toolbar component-source-toolbar"><button type="button" class="source-upload-trigger component-upload-trigger" id="choosePluginFile" aria-label="Eklenti ZIP dosyası seç" title="Eklenti ZIP dosyası seç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="source-url-wrap component-url-field"><input type="url" id="pluginUrlInput" placeholder="ZIP / URL" aria-label="Eklenti ZIP veya URL bağlantısı"><button type="button" id="pluginUrlCheck" class="source-url-check">Kontrol</button></div><input type="file" id="pluginZipInput" accept=".zip,application/zip,application/x-zip-compressed" hidden></div><p class="component-manager-message" id="pluginManagerMessage"></p><ul class="component-list" id="pluginComponentList"><li class="component-empty">Yüklenmiş eklenti bulunamadı.</li></ul></section></div><div class="actions"><button type="button" class="secondary" id="backComponentManager">Geri</button></div></div></div></section>';
 
     echo '<script>
     const form=document.getElementById("installer"),log=document.getElementById("log"),btn=document.getElementById("start");
@@ -943,10 +943,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     function showStep(n){steps.forEach(s=>s.classList.toggle("active",Number(s.dataset.step)===n));const header=document.getElementById("brandHeader");if(header)header.hidden=false;window.scrollTo({top:0,behavior:"smooth"});}
     const manager=document.getElementById("componentManager");let managerPlatform="";const managerLogos={"wordpress":"https://cdn.simpleicons.org/wordpress/21759B","drupal":"https://cdn.simpleicons.org/drupal/0678BE","joomla":"https://cdn.simpleicons.org/joomla/F44321","processwire":"https://www.google.com/s2/favicons?domain=processwire.com&sz=128","grav":"https://getgrav.org/user/pages/media/grav-symbol.svg","phpbb":"https://www.google.com/s2/favicons?domain=phpbb.com&sz=128","prestashop":"https://cdn.simpleicons.org/prestashop/DF0067","opencart":"https://www.google.com/s2/favicons?domain=opencart.com&sz=128","moodle":"https://cdn.simpleicons.org/moodle/F98012"};
     async function managerPost(d){d.set("csrf",form.querySelector("[name=csrf]").value);d.set("rbarut33_sid",form.querySelector("[name=rbarut33_sid]").value);const r=await fetch(location.href,{method:"POST",body:d,cache:"no-store"});const t=await r.text();let j;try{j=JSON.parse(t)}catch(_){throw Error(t||"Sunucu yanıtı okunamadı.")}if(!r.ok||!j.ok)throw Error(j.error||"İşlem başarısız.");return j;}
-    function renderComponentList(type,items){const ul=document.getElementById(type+"ComponentList");ul.innerHTML="";if(!items.length){const li=document.createElement("li");li.className="component-empty";li.textContent="Yüklü "+(type==="theme"?"tema":"eklenti")+" yok.";ul.append(li);return;}items.forEach(item=>{const li=document.createElement("li"),meta=document.createElement("span"),name=document.createElement("span");meta.className="component-item-meta";name.className="component-item-name";if(type==="theme"){const themeIcon=document.createElement("span");themeIcon.className="component-theme-icon";themeIcon.setAttribute("aria-hidden","true");themeIcon.innerHTML=`<svg viewBox="0 0 24 24"><path d="M4 20c4.5-1 7.5-3.5 9.5-7.5L19 7l-2-2-5.5 5.5C7.5 12.5 5 15.5 4 20Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="m14 8 2 2M4 20l4-1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`;meta.append(themeIcon);}name.textContent=item.label||item.name;meta.append(name);if(item.kind){const kind=document.createElement("small");kind.className="component-item-kind";kind.textContent=item.kind;meta.append(kind);}if(item.removable!==false){const button=document.createElement("button");button.type="button";button.className="component-remove-item";button.setAttribute("aria-label",item.name+" bileşenini kaldır");button.title="Yalnızca bu bileşeni kaldır";button.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;button.onclick=async()=>{if(!confirm((item.label||item.name)+" "+(type==="theme"?"teması":"eklentisi")+" ve tüm dosyaları kaldırılsın mı?"))return;const d=new FormData();d.set("action","component_remove");d.set("platform",managerPlatform);d.set("type",type);d.set("name",item.name);try{await managerPost(d);await refreshComponentLists();}catch(e){alert(e.message);}};li.append(meta,button);}else li.append(meta);ul.append(li);});}
+    function renderComponentList(type,items){const ul=document.getElementById(type+"ComponentList");ul.innerHTML="";if(!items.length){const li=document.createElement("li");li.className="component-empty";li.textContent="Yüklü "+(type==="theme"?"tema":"eklenti")+" yok.";ul.append(li);return;}items.forEach(item=>{const li=document.createElement("li"),meta=document.createElement("span"),name=document.createElement("span");meta.className="component-item-meta";name.className="component-item-name";if(type==="theme"){const themeIcon=document.createElement("span");themeIcon.className="component-theme-icon";themeIcon.setAttribute("aria-hidden","true");themeIcon.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a1.8 1.8 0 0 0 1.3-3.1 1.7 1.7 0 0 1 1.2-2.9H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10" cy="7.5" r="1" fill="currentColor"/><circle cx="15" cy="8" r="1" fill="currentColor"/><circle cx="17" cy="12" r="1" fill="currentColor"/></svg>`;meta.append(themeIcon);}name.textContent=item.label||item.name;meta.append(name);if(item.kind){const kind=document.createElement("small");kind.className="component-item-kind";kind.textContent=item.kind;meta.append(kind);}if(item.removable!==false){const button=document.createElement("button");button.type="button";button.className="component-remove-item";button.setAttribute("aria-label",item.name+" bileşenini kaldır");button.title="Yalnızca bu bileşeni kaldır";button.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;button.onclick=async()=>{if(!confirm((item.label||item.name)+" "+(type==="theme"?"teması":"eklentisi")+" ve tüm dosyaları kaldırılsın mı?"))return;const d=new FormData();d.set("action","component_remove");d.set("platform",managerPlatform);d.set("type",type);d.set("name",item.name);try{await managerPost(d);await refreshComponentLists();}catch(e){alert(e.message);}};li.append(meta,button);}else li.append(meta);ul.append(li);});}
     async function refreshComponentLists(){const d=new FormData();d.set("action","component_list");d.set("platform",managerPlatform);const j=await managerPost(d);renderComponentList("theme",j.themes||[]);renderComponentList("plugin",j.plugins||[]);}
-    function openComponentManager(platform){managerPlatform=platform;document.getElementById("componentManagerTitle").textContent=platformNames[platform];document.getElementById("componentManagerLogo").src=managerLogos[platform]||managerLogos.grav;showStep(8);refreshComponentLists().catch(e=>{document.getElementById("themeManagerMessage").textContent=e.message;});}
-    document.getElementById("backComponentManager").onclick=()=>showStep(1);document.getElementById("removeInstalledPlatform").onclick=()=>{selectedPlatform=managerPlatform;platformField.value=managerPlatform;document.getElementById("removeConfirmPlatform").textContent=platformNames[managerPlatform];showStep(5);};document.getElementById("chooseThemeFile").onclick=()=>document.getElementById("themeZipInput").click();document.getElementById("choosePluginFile").onclick=()=>document.getElementById("pluginZipInput").click();
+    function openComponentManager(platform){managerPlatform=platform;gravSetupButton.hidden=platform!=="grav";document.getElementById("componentManagerTitle").textContent=platformNames[platform];document.getElementById("componentManagerLogo").src=managerLogos[platform]||managerLogos.grav;showStep(8);refreshComponentLists().catch(e=>{document.getElementById("themeManagerMessage").textContent=e.message;});}
+    const gravSetupButton=document.getElementById("prepareGravSite");gravSetupButton.onclick=async()=>{gravSetupButton.disabled=true;gravSetupButton.textContent="Hazırlanıyor...";const d=new FormData();d.set("action","grav_setup");d.set("platform","grav");try{const j=await managerPost(d);document.getElementById("themeManagerMessage").textContent=j.message+(j.warnings&&j.warnings.length?" "+j.warnings.join(" "):"");await refreshComponentLists();}catch(e){document.getElementById("themeManagerMessage").textContent="✕ "+e.message;}finally{gravSetupButton.disabled=false;gravSetupButton.textContent="Defter temasını ve yönetim panelini hazırla";}};document.getElementById("backComponentManager").onclick=()=>showStep(1);document.getElementById("removeInstalledPlatform").onclick=()=>{selectedPlatform=managerPlatform;platformField.value=managerPlatform;document.getElementById("removeConfirmPlatform").textContent=platformNames[managerPlatform];showStep(5);};document.getElementById("chooseThemeFile").onclick=()=>document.getElementById("themeZipInput").click();document.getElementById("choosePluginFile").onclick=()=>document.getElementById("pluginZipInput").click();
     async function sendComponent(type,file,url){const msg=document.getElementById(type+"ManagerMessage");msg.textContent="Paket kontrol ediliyor...";const d=new FormData();d.set("action","component_upload");d.set("platform",managerPlatform);d.set("type",type);if(file)d.set("component_file",file);else d.set("component_url",url);try{const j=await managerPost(d);msg.textContent="✓ "+j.message;await refreshComponentLists();}catch(e){msg.textContent="✕ "+e.message;}}
     ["theme","plugin"].forEach(type=>{const input=document.getElementById(type+"ZipInput");input.onchange=()=>{if(input.files[0])sendComponent(type,input.files[0],"");input.value="";};document.getElementById(type+"UrlCheck").onclick=()=>{const u=document.getElementById(type+"UrlInput").value.trim();if(u)sendComponent(type,null,u);else document.getElementById(type+"ManagerMessage").textContent="ZIP bağlantısını girin.";};});
     const keyField=document.getElementById("generated_key"),verifyField=document.getElementById("verify_key"),copyButton=document.getElementById("copyKey"),pasteButton=document.getElementById("pasteKey"),verifyMessage=document.getElementById("keyVerifyMessage");
@@ -1017,6 +1017,184 @@ header('Content-Type: text/plain; charset=utf-8');
 header('Cache-Control: no-cache, no-store, must-revalidate');
 header('X-Accel-Buffering: no');
 
+
+
+function rbarut33GravWrite(string $relative, string $content): void {
+    $root = realpath(TARGET_DIR);
+    if ($root === false) throw new RuntimeException('Grav yayın dizini bulunamadı.');
+    $parts = explode('/', $relative);
+    $file = array_pop($parts);
+    $dir = $root;
+    foreach ($parts as $part) {
+        if ($part === '' || $part === '.' || $part === '..') throw new RuntimeException('Grav tema dosya yolu geçersiz.');
+        $dir .= DIRECTORY_SEPARATOR . $part;
+        if (is_link($dir)) throw new RuntimeException('Grav tema yolunda sembolik bağlantı bulundu.');
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true)) throw new RuntimeException('Grav tema klasörü oluşturulamadı: ' . $part);
+    }
+    $target = $dir . DIRECTORY_SEPARATOR . $file;
+    if (is_link($target) || (file_exists($target) && !is_file($target))) throw new RuntimeException('Grav tema hedefi güvenli değil: ' . $relative);
+    if (@file_put_contents($target, $content, LOCK_EX) === false) throw new RuntimeException('Grav tema dosyası yazılamadı: ' . $relative);
+}
+
+function rbarut33GravSetTheme(string $path): void {
+    $yaml = is_file($path) ? (string)@file_get_contents($path) : '';
+    $lines = preg_split('/\r\n|\n|\r/', $yaml);
+    if (!is_array($lines)) $lines = [];
+    $pagesIndex = null;
+    $pagesIndent = 0;
+    foreach ($lines as $i => $line) {
+        if (preg_match('/^(\s*)pages\s*:\s*(?:#.*)?$/', $line, $m)) {
+            $pagesIndex = $i;
+            $pagesIndent = strlen($m[1]);
+            break;
+        }
+    }
+    if ($pagesIndex === null) {
+        if ($lines && trim((string)end($lines)) !== '') $lines[] = '';
+        $lines[] = 'pages:';
+        $lines[] = '  theme: rbarut33-defter';
+    } else {
+        $end = count($lines);
+        for ($i = $pagesIndex + 1; $i < count($lines); $i++) {
+            $line = $lines[$i];
+            if (trim($line) === '' || preg_match('/^\s*#/', $line)) continue;
+            preg_match('/^(\s*)/', $line, $m);
+            if (strlen($m[1]) <= $pagesIndent) { $end = $i; break; }
+        }
+        $themeIndex = null;
+        for ($i = $pagesIndex + 1; $i < $end; $i++) {
+            if (preg_match('/^(\s*)theme\s*:/', $lines[$i], $m) && strlen($m[1]) > $pagesIndent) { $themeIndex = $i; break; }
+        }
+        if ($themeIndex !== null) {
+            preg_match('/^(\s*)/', $lines[$themeIndex], $m);
+            $lines[$themeIndex] = $m[1] . 'theme: rbarut33-defter';
+        } else {
+            array_splice($lines, $end, 0, [str_repeat(' ', $pagesIndent + 2) . 'theme: rbarut33-defter']);
+        }
+    }
+    $result = implode("\n", $lines);
+    if (!str_ends_with($result, "\n")) $result .= "\n";
+    rbarut33GravWrite('user/config/system.yaml', $result);
+}
+
+function rbarut33GravEnablePlugin(string $plugin): bool {
+    $pluginDir = TARGET_DIR . DIRECTORY_SEPARATOR . 'user' . DIRECTORY_SEPARATOR . 'plugins' . DIRECTORY_SEPARATOR . $plugin;
+    if (!is_dir($pluginDir) || is_link($pluginDir)) return false;
+    $config = TARGET_DIR . DIRECTORY_SEPARATOR . 'user' . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'plugins' . DIRECTORY_SEPARATOR . $plugin . '.yaml';
+    $yaml = is_file($config) ? (string)@file_get_contents($config) : '';
+    if (preg_match('/^enabled\s*:/mi', $yaml)) {
+        $yaml = preg_replace('/^enabled\s*:\s*.*$/mi', 'enabled: true', $yaml, 1) ?? $yaml;
+    } else {
+        $yaml = "enabled: true\n" . $yaml;
+    }
+    rbarut33GravWrite('user/config/plugins/' . $plugin . '.yaml', $yaml);
+    return true;
+}
+
+function rbarut33GravSetup(): array {
+    $root = realpath(TARGET_DIR);
+    if ($root === false || !is_file($root . DIRECTORY_SEPARATOR . 'system' . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'Grav.php')) {
+        throw new RuntimeException('Kurulu Grav çekirdek dosyaları bulunamadı.');
+    }
+    $theme = 'user/themes/rbarut33-defter/';
+    rbarut33GravWrite($theme . 'blueprints.yaml', "name: RBarut33 Defter\nversion: 1.0.0\ndescription: Sade, bordo tonlarında ve mobil uyumlu defter teması.\nicon: book\nform:\n  validation: loose\n");
+    rbarut33GravWrite($theme . 'rbarut33-defter.yaml', "enabled: true\n");
+    rbarut33GravWrite($theme . 'templates/default.html.twig', <<<'TWIG'
+{% set theme_config = attribute(config.themes, 'rbarut33-defter') %}
+{% do assets.addCss('theme://css/theme.css', 100) %}
+{% do assets.addJs('theme://js/theme.js', 100) %}
+<!DOCTYPE html>
+<html lang="{{ grav.language.getLanguage ?: 'tr' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.title %}{{ page.title|e }} · {% endif %}{{ site.title|default('RBarut33 Defter')|e }}</title>
+  <meta name="description" content="{{ page.header.description|default(site.description)|e }}">
+  {{ assets.css()|raw }}
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="{{ base_url == '' ? '/' : base_url }}">
+      <span class="brand-mark" aria-hidden="true">R</span>
+      <span><strong>{{ site.title|default('RBarut33 Defter')|e }}</strong><small>Notlar, yazılar ve düşünceler</small></span>
+    </a>
+    <nav class="site-nav" aria-label="Ana menü">
+      {% for item in pages.children.visible %}
+        <a href="{{ item.url }}">{{ item.menu|default(item.title)|e }}</a>
+      {% endfor %}
+      <a class="admin-link" href="{{ base_url }}/admin">Yönetim</a>
+    </nav>
+  </header>
+  <main class="page-wrap">
+    <article class="paper">
+      {% if page.header.title %}
+        <p class="eyebrow">RBarut33 · DEFTER</p>
+        <h1>{{ page.header.title|e }}</h1>
+      {% endif %}
+      <div class="page-content">{{ page.content|raw }}</div>
+      {% if page.content|trim is empty %}
+        <section class="welcome">
+          <h1>Defterinize hoş geldiniz.</h1>
+          <p>Bu alan Grav yönetim panelinden düzenlenebilir. Yeni sayfalar ve yazılar ekleyerek sitenizi oluşturmaya başlayın.</p>
+          <a href="{{ base_url }}/admin">Yönetim panelini aç</a>
+        </section>
+      {% endif %}
+    </article>
+  </main>
+  <footer class="site-footer">© {{ 'now'|date('Y') }} {{ site.title|default('RBarut33')|e }} · RBarut33 Defter</footer>
+  {{ assets.js()|raw }}
+</body>
+</html>
+TWIG
+);
+    rbarut33GravWrite($theme . 'css/theme.css', <<<'CSS'
+:root{color-scheme:light;--wine:#800020;--wine-dark:#5c0018;--paper:#fffdf7;--ink:#302a27;--muted:#776d66;--line:#e8dcc8}
+*{box-sizing:border-box}
+html{min-height:100%;background:#f4eee3}
+body{margin:0;color:var(--ink);font:16px/1.75 Georgia,"Times New Roman",serif;background:linear-gradient(135deg,#f5efe5,#eee3d4);min-height:100vh}
+.site-header{max-width:1080px;margin:0 auto;padding:22px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;color:var(--wine);text-decoration:none}
+.brand-mark{width:42px;height:42px;border:2px solid var(--wine);border-radius:8px;display:grid;place-items:center;font-size:25px;font-weight:bold}
+.brand strong,.brand small{display:block;line-height:1.35}.brand strong{font-size:19px}.brand small{font:12px/1.5 Arial,sans-serif;color:var(--muted)}
+.site-nav{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.site-nav a{color:var(--wine);font:600 13px Arial,sans-serif;text-decoration:none}.site-nav a:hover{text-decoration:underline}.site-nav .admin-link{padding:8px 12px;border:1px solid var(--wine);border-radius:6px}
+.page-wrap{width:min(900px,calc(100% - 32px));margin:42px auto}
+.paper{min-height:390px;padding:clamp(24px,6vw,58px);background:var(--paper);border:1px solid #e6dac7;border-radius:5px;box-shadow:0 12px 34px #4a2d1812}
+.eyebrow{margin:0 0 10px;color:var(--wine);font:700 11px Arial,sans-serif;letter-spacing:.18em}
+h1,h2,h3{color:var(--wine);line-height:1.25}h1{font-size:clamp(29px,5vw,43px);margin:0 0 24px}h2{margin-top:1.8em}
+.page-content a,.welcome a{color:var(--wine);text-decoration-thickness:1px;text-underline-offset:3px}
+.welcome{padding:26px 0}.welcome p{max-width:620px;color:#514942}.welcome a{display:inline-block;margin-top:12px;padding:10px 15px;border-radius:6px;background:var(--wine);color:white;text-decoration:none;font:600 13px Arial,sans-serif}
+.site-footer{text-align:center;padding:0 18px 30px;color:var(--muted);font:12px Arial,sans-serif}
+@media(max-width:640px){.site-header{align-items:flex-start;flex-direction:column;padding:18px}.site-nav{gap:12px}.page-wrap{margin:22px auto}.paper{min-height:320px}}
+CSS
+);
+    rbarut33GravWrite($theme . 'js/theme.js', "document.documentElement.classList.add('rbarut33-defter-ready');\n");
+    $home = $root . DIRECTORY_SEPARATOR . 'user' . DIRECTORY_SEPARATOR . 'pages' . DIRECTORY_SEPARATOR . '01.home';
+    if (!is_dir($home) && !@mkdir($home, 0755, true)) throw new RuntimeException('Grav ana sayfa klasörü oluşturulamadı.');
+    $homeFile = $home . DIRECTORY_SEPARATOR . 'default.md';
+    if (!is_file($homeFile)) {
+        rbarut33GravWrite('user/pages/01.home/default.md', "---\ntitle: Ana Sayfa\nmenu: Ana Sayfa\n---\n\n# RBarut33 Defter'e hoş geldiniz\n\nBu site Grav altyapısı üzerinde **RBarut33 Defter** temasıyla hazırlanmıştır. Yazılarınızı ve sayfalarınızı yönetim panelinden ekleyebilirsiniz.\n");
+    }
+    rbarut33GravSetTheme($root . DIRECTORY_SEPARATOR . 'user' . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'system.yaml');
+    $admin = rbarut33GravEnablePlugin('admin');
+    $login = rbarut33GravEnablePlugin('login');
+    $warnings = [];
+    if (!$admin) $warnings[] = 'Grav Admin eklentisi paket içinde bulunamadı; /admin paneli için Grav Admin paketi gerekir.';
+    if (!$login) $warnings[] = 'Grav Login eklentisi paket içinde bulunamadı.';
+    return ['theme'=>'rbarut33-defter','admin'=>$admin,'login'=>$login,'warnings'=>$warnings];
+}
+
+if (($_POST['action'] ?? '') === 'grav_setup') {
+    $token=(string)($_POST['csrf']??'');
+    if(empty($_SESSION['install_csrf'])||!hash_equals($_SESSION['install_csrf'],$token))respond('ERROR:0:Oturum doğrulanamadı.',403);
+    $installed=array_map('strtolower',detectInstalledPlatforms());
+    if(!in_array('grav',$installed,true))respond('ERROR:0:Kurulu Grav platformu doğrulanamadı.',400);
+    try {
+        $setup=rbarut33GravSetup();
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok'=>true,'message'=>'RBarut33 Defter teması yazıldı ve etkinleştirildi. '.($setup['admin']?'Grav Admin eklentisi etkin.':'Grav Admin eklentisi bulunamadı.').' '.($setup['login']?'Giriş eklentisi etkin.':'Giriş eklentisi bulunamadı.'),'warnings'=>$setup['warnings']],JSON_UNESCAPED_UNICODE);
+        exit;
+    } catch(Throwable $e) { respond('ERROR:0:Grav tema kurulumu tamamlanamadı: '.$e->getMessage(),500); }
+}
 
 if (in_array(($_POST['action'] ?? ''), ['component_list','component_remove','component_upload'], true)) {
     $token=(string)($_POST['csrf']??'');if(empty($_SESSION['install_csrf'])||!hash_equals($_SESSION['install_csrf'],$token))respond('ERROR:0:Oturum doğrulanamadı.',403);
@@ -1908,6 +2086,11 @@ foreach ($required as $index => $file) {
 }
 
 progress('INFO', 100, 'Aktarım ve temel dosya doğrulaması tamamlandı. Yeni eklenen: ' . $addedFiles . ' — mevcut olduğu için korunan: ' . $skippedExisting);
+
+if ($selectedPlatform === 'grav') {
+    try { $gravSetup = rbarut33GravSetup(); progress('INFO', 100, 'RBarut33 Defter teması etkinleştirildi; Grav Admin: ' . ($gravSetup['admin'] ? 'etkin' : 'pakette bulunamadı')); }
+    catch (Throwable $e) { failInstall('Grav kuruldu ancak RBarut33 Defter tema kurulumu tamamlanamadı: ' . $e->getMessage()); }
+}
 
 if ($selectedPlatform === 'drupal') {
     // Drupal paketinin kendi kurulum erişim koruması.
