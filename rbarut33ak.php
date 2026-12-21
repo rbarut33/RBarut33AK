@@ -726,15 +726,21 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         const result=(await response.text()).trim();
         if(!response.ok||!result.startsWith("SUCCESS:"))throw new Error(result.replace(/^ERROR:[^:]*:/,"")||"Paket kaynağı seçilemedi.");
         activePackageSource=type;sourceStatus.textContent=result.replace(/^SUCCESS:[^:]*:/,"");sourceStatus.style.color="#006400";
-        if(sourceFileInput)sourceFileInput.value="";
-        paintPackageSource();
-        return true;
+        if(sourceFileInput&&type!=="upload")sourceFileInput.value="";
+        selectedPlatform="custom";platformField.value="custom";preflightPassed=false;keyVerified=false;
+        document.querySelector(".platform-scroll").hidden=true;document.getElementById("preflightChecks").hidden=false;document.getElementById("preflightStatus").hidden=false;
+        paintPlatform();paintPackageSource();
+        const checked=await runPreflight();
+        updateUrlNextState();
+        return checked;
       }catch(error){
         sourceStatus.textContent="Paket kaynağı seçilemedi. "+error.message;
         sourceStatus.style.color="#8b1e1e";
         sourceStatus.hidden=false;
         if(copySourceError)copySourceError.hidden=false;
-        sourceUrlInput.readOnly=false;choosePackageFile.disabled=false;
+        sourceUrlInput.disabled=false;sourceUrlInput.readOnly=false;choosePackageFile.disabled=false;
+        if(type==="upload")sourceFileInput.value="";
+        updateUrlNextState();
         return false;
       }
     }
@@ -772,7 +778,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     sourceHelpButton.addEventListener("click",()=>{const open=sourceHelp.hidden;sourceHelp.hidden=!open;sourceHelpButton.setAttribute("aria-expanded",String(open));});
     document.addEventListener("click",event=>{if(!sourceHelp.contains(event.target)&&!sourceHelpButton.contains(event.target)){sourceHelp.hidden=true;sourceHelpButton.setAttribute("aria-expanded","false");}});
     paintPackageSource();
-    if(activePackageSource){selectedPlatform="custom";platformField.value="custom";document.querySelector(".platform-scroll").hidden=true;document.getElementById("preflightChecks").hidden=false;document.getElementById("preflightStatus").hidden=false;paintPlatform();runPreflight();}
+    if(activePackageSource){selectedPlatform="custom";platformField.value="custom";document.querySelector(".platform-scroll").hidden=true;document.getElementById("preflightChecks").hidden=false;document.getElementById("preflightStatus").hidden=false;paintPlatform();runPreflight().then(updateUrlNextState);}
 
     if(initialInstalled.length){document.getElementById("preflightStatus").textContent="Kurulu platform otomatik tespit edildi.";document.getElementById("preflightChecks").innerHTML="<li>Kurulu platform: "+initialInstalled.join(", ")+"</li>";}
     else if(Object.keys(initialPartial).length){document.getElementById("preflightStatus").textContent="Önceki denemeden kalan dosyalar bulundu. "+partialSummary(initialPartial)+". Devam edildiğinde mevcut dosyalar korunacak, yalnızca eksik dosyalar eklenecek.";document.getElementById("preflightStatus").style.color="#8b1e1e";document.getElementById("preflightChecks").innerHTML="<li>Mevcut dosyalar tespit edildi; bunlar yeniden yüklenmeyecek.</li>";}
@@ -825,6 +831,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
           b.disabled=true;
           const chosen=await sourceAction("url");
           if(!chosen){updateUrlNextState();return;}
+          if(!preflightPassed)return;
         }else if(!preflightPassed){
           document.getElementById("preflightStatus").textContent="Önce platform ve paket kaynağı kontrolleri tamamlanmalıdır.";
           return;
