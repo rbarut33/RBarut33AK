@@ -1035,7 +1035,8 @@ if (in_array(($_POST['action'] ?? ''), ['component_list','component_remove','com
     if(!is_dir($source)){removeTree($stage);respond('ERROR:0:Paket klasörü bulunamadı.',400);}$valid=false;$it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source,FilesystemIterator::SKIP_DOTS));foreach($it as $f){if(!$f->isFile())continue;$rel=str_replace('\\\\','/',substr($f->getPathname(),strlen($source)+1));if($platform==='grav'&&$type==='theme'&&basename($rel)==='blueprints.yaml')$valid=true;if($platform==='grav'&&$type==='plugin'&&strtolower(pathinfo($rel,PATHINFO_EXTENSION))==='php')$valid=true;if($platform==='wordpress'&&$type==='theme'&&basename($rel)==='style.css')$valid=true;if($platform==='wordpress'&&$type==='plugin'&&strtolower(pathinfo($rel,PATHINFO_EXTENSION))==='php'){ $head=(string)@file_get_contents($f->getPathname(),false,null,0,8192);if(preg_match('/Plugin Name\\s*:/i',$head))$valid=true;}}if(!$valid){removeTree($stage);respond('ERROR:0:ZIP içeriği seçilen platform ve bileşen türüyle eşleşmiyor. Tema/eklenti dosyaları doğrulanamadı.',400);}$dest=$base.DIRECTORY_SEPARATOR.$candidate;if(!is_dir($dest)&&!@mkdir($dest,0755,true)){removeTree($stage);respond('ERROR:0:Hedef oluşturulamadı.',500);}
     $copy=function($from,$to)use(&$copy){foreach(scandir($from)?:[] as $f){if($f==='.'||$f==='..')continue;$a=$from.DIRECTORY_SEPARATOR.$f;$b=$to.DIRECTORY_SEPARATOR.$f;if(is_link($a))continue;if(is_dir($a)){if(!is_dir($b))@mkdir($b,0755,true);$copy($a,$b);}elseif(is_file($a))@copy($a,$b);}};$copy($source,$dest);removeTree($stage);header('Content-Type: application/json; charset=utf-8');echo json_encode(['ok'=>true,'message'=>$candidate.' yüklendi/güncellendi. Mevcut diğer dosyalar korundu.'],JSON_UNESCAPED_UNICODE);exit;
 }
-\nif (($_POST['action'] ?? '') === 'preflight') {
+
+if (($_POST['action'] ?? '') === 'preflight') {
     $requestedPlatform=strtolower((string)($_POST['selected_platform']??''));
     if(!in_array($requestedPlatform,['custom','drupal','grav','joomla','moodle','opencart','phpbb','prestashop','processwire','wordpress'],true))respond('ERROR:0:Önce geçerli bir platform seçin.',400);
     if($requestedPlatform==='custom'&&!is_array($_SESSION['package_source']??null))respond('ERROR:0:URL ZIP veya Özel ZIP kaynağı seçilmedi.',400);
@@ -1497,7 +1498,6 @@ foreach ($files as $entry) {
         progress('DOWNLOAD', $pct, $processedFiles . ' / ' . $totalFiles . ' dosya kontrol edildi; ' . $addedFiles . ' eksik dosya eklendi');
     }
 }
-
 progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedFiles . ' — mevcut olduğu için korunan: ' . $skippedExisting);
 
 
