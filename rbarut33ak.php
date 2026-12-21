@@ -806,7 +806,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       sourceStatus.style.cursor=locked?"pointer":"default";sourceStatus.title=locked?"Seçimi kaldırmak için dokunun":"";
       sourceStatus.hidden=!locked;
       if(copySourceError)copySourceError.hidden=true;
-      if(locked&&!sourceStatus.textContent)sourceStatus.textContent=activePackageSource==="url"?"ZIP bağlantısı seçildi. Seçimi kaldırmak için alana dokunun.":"ZIP dosyası yüklendi. Seçimi kaldırmak için bu alana dokunun.";
+      if(locked&&!sourceStatus.textContent)sourceStatus.textContent=activePackageSource==="url"?"URL ZIP seçildi. Seçimi kaldırmak için alana dokunun.":"Özel ZIP yüklendi. Seçimi kaldırmak için bu alana dokunun.";
     }
     async function removePackageSource(){
       if(!activePackageSource)return true;
@@ -1138,7 +1138,7 @@ if (($_POST['action'] ?? '') === 'set_package_source') {
         }
         $entries=$zip->numFiles;$zip->close();
         $_SESSION['package_source']=['type'=>'upload','source_kind'=>'customzip','path'=>$stored,'name'=>$original,'size'=>$size,'entries'=>$entries,'selected_at'=>time()];
-        respond('SUCCESS:100:'.$original.' doğrulandı ('.number_format($size).' bayt, '.$entries.' arşiv öğesi). Seçimi kaldırmak için bu alana dokunun.');
+        respond('SUCCESS:100:Özel ZIP · '.$original.' doğrulandı ('.number_format($size).' bayt, '.$entries.' arşiv öğesi). Seçimi kaldırmak için bu alana dokunun.');
     }
     respond('ERROR:0:Geçersiz kaynak türü.',400);
 }
@@ -1252,7 +1252,8 @@ if (!$preflight['ok']) {
     respond('ERROR:0:Kurulum ön testleri başarısız: ' . implode(' | ', $failed), 500);
 }
 $repairMode=false;
-$platform=$PLATFORMS[$selectedPlatform]??['label'=>((($packageSource['source_kind']??'')==='repo')?'Özel ZIP':((($packageSource['source_kind']??'')==='urlzip')?'URL ZIP':'Özel ZIP')),'archive'=>''];
+$sourceTypeLabel=is_array($packageSource)&&($packageSource['type']??'')==='url'?'URL ZIP':'Özel ZIP';
+$platform=$PLATFORMS[$selectedPlatform]??['label'=>$sourceTypeLabel,'archive'=>''];
 unset($_SESSION['install_key']);
 unset($_SESSION['repair_mode']);
 unset($_SESSION['recovery_required']);
