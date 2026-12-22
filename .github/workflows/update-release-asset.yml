@@ -42,15 +42,16 @@ jobs:
           if (!is_string($source)) { fwrite(STDERR, "Protected source could not be decompressed.\n"); exit(1); }
 
           $lines = preg_split('/\R/', $source);
-          for ($j = 1030; $j <= min(1166, count($lines)-1); $j++) echo "SRC " . ($j+1) . ": " . $lines[$j] . "\n";
-          for ($j = 880; $j <= min(1030, count($lines)-1); $j++) if (preg_match('/home-tool|compareToggle|mobile|mobil|view|screen|device|preview|platform-scroll/i', $lines[$j])) echo "MATCH " . ($j+1) . ": " . $lines[$j] . "\n";
           foreach ($lines as $i => $line) {
-              if (preg_match('/mobil|mobile|responsive|karşılaştır|karsilastir|compare|setTimeout|setInterval/i', $line)) {
-                  $from = max(0, $i - 5); $to = min(count($lines) - 1, $i + 7);
-                  echo "\n--- SOURCE LINES " . ($from + 1) . "-" . ($to + 1) . " ---\n";
-                  for ($j = $from; $j <= $to; $j++) echo ($j + 1) . ": " . $lines[$j] . "\n";
+              if (preg_match('/telefon|mobil|responsive|viewport|dar görünüm|masaüstü|desktop|screen|view.?mode|device.?mode/i', $line)) {
+                  echo "VIEW " . ($i + 1) . ": " . $line . "\n";
               }
           }
+          $compareOld = 'const __finishCompare=()=>{window.__compareMode=false;document.querySelectorAll(".compare-selected").forEach(e=>e.classList.remove("compare-selected"));__syncCompareMode();};';
+          $compareNew = 'const __finishCompare=()=>{__clearCompareSelection();__syncCompareMode();};';
+          $source = str_replace($compareOld, $compareNew, $source, $compareCount);
+          if ($compareCount !== 1) { fwrite(STDERR, "Compare auto-close handler was not uniquely found.\n"); exit(1); }
+          echo "Comparison mode now remains active until the toggle is pressed again.\n";
 
           $layoutPattern = <<<'REGEX'
           ~if\s*\(\s*\$selectedPlatform\s*===\s*'grav'\s*&&\s*\$archiveRootPrefix\s*===\s*''\s*\)\s*\{\s*\$stripArchiveRoot\s*=\s*false;\s*if\s*\(\s*\$zip->locateName\('system/src/Grav\.php'\)\s*===\s*false\s*\)\s*\{\s*\$zip->close\(\);\s*failInstall\('Grav arşivinde.*?;\s*\}\s*\}~s
