@@ -34,7 +34,7 @@ jobs:
           }
           $payload = base64_decode(strrev(implode('', $chunks[1])), true);
           if (!is_string($payload)) { fwrite(STDERR, "Protected payload could not be decoded.\n"); exit(1); }
-          if (!preg_match('~hash_equals\x27([a-f0-9]{64})\x27~', $wrapper, $hashMatch)
+          if (!preg_match('~hash_equals\(\x27([a-f0-9]{64})\x27~', $wrapper, $hashMatch)
               || !hash_equals($hashMatch[1], hash('sha256', $payload))) {
               fwrite(STDERR, "Original protected payload hash does not match.\n"); exit(1);
           }
@@ -71,7 +71,7 @@ jobs:
           if ($payloadCount !== 1) { fwrite(STDERR, "Protected wrapper payload could not be replaced.\n"); exit(1); }
           $newHash = hash('sha256', $compressed);
           $wrapper = preg_replace(
-              '~hash_equals\x27[a-f0-9]{64}\x27~',
+              '~hash_equals\(\x27[a-f0-9]{64}\x27~',
               "hash_equals('" . $newHash . "'",
               $wrapper, 1, $hashCount
           );
