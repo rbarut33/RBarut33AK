@@ -95,6 +95,16 @@ jobs:
           php -l .rbarut33ak-inner-check.php
           rm .rbarut33ak-inner-check.php
 
+      - name: Update latest source file and remove obsolete repository file
+        run: |
+          cp rbarut33ak.php 'rbarut33ak_fixed (1).php'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm rbarut33ak.php
+          git add 'rbarut33ak_fixed (1).php'
+          git commit -m "Update latest protected installer and remove obsolete file [skip ci]"
+          git push origin HEAD:main
+
       - name: Replace v1 Release download
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
