@@ -43,8 +43,8 @@ jobs:
 
           $lines = preg_split('/\R/', $source);
           foreach ($lines as $i => $line) {
-              if (preg_match('/telefon|mobil|responsive|viewport|dar görünüm|masaüstü|desktop|screen|view.?mode|device.?mode/i', $line)) {
-                  echo "VIEW " . ($i + 1) . ": " . $line . "\n";
+              if (preg_match('/telefon|mobil|responsive|viewport|dar görünüm|masaüstü|desktop|screen|view.?mode|device.?mode|dil|language|locale|çeviri|translate|lang(uage)?|select.*lang/i', $line)) {
+                  echo "LANGVIEW " . ($i + 1) . ": " . $line . "\n";
               }
           }
           $compareOld = 'const __finishCompare=()=>{window.__compareMode=false;document.querySelectorAll(".compare-selected").forEach(e=>e.classList.remove("compare-selected"));__syncCompareMode();};';
