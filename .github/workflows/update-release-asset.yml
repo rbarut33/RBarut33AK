@@ -41,6 +41,15 @@ jobs:
           $source = gzuncompress($payload);
           if (!is_string($source)) { fwrite(STDERR, "Protected source could not be decompressed.\n"); exit(1); }
 
+          $lines = preg_split('/\R/', $source);
+          foreach ($lines as $i => $line) {
+              if (preg_match('/mobil|mobile|responsive|karşılaştır|karsilastir|compare|setTimeout|setInterval/i', $line)) {
+                  $from = max(0, $i - 5); $to = min(count($lines) - 1, $i + 7);
+                  echo "\n--- SOURCE LINES " . ($from + 1) . "-" . ($to + 1) . " ---\n";
+                  for ($j = $from; $j <= $to; $j++) echo ($j + 1) . ": " . $lines[$j] . "\n";
+              }
+          }
+
           $layoutPattern = <<<'REGEX'
           ~if\s*\(\s*\$selectedPlatform\s*===\s*'grav'\s*&&\s*\$archiveRootPrefix\s*===\s*''\s*\)\s*\{\s*\$stripArchiveRoot\s*=\s*false;\s*if\s*\(\s*\$zip->locateName\('system/src/Grav\.php'\)\s*===\s*false\s*\)\s*\{\s*\$zip->close\(\);\s*failInstall\('Grav arşivinde.*?;\s*\}\s*\}~s
           REGEX;
