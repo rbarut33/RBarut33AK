@@ -50,7 +50,8 @@ jobs:
               }
           REPLACEMENT;
           $source = preg_replace($layoutPattern, $layoutReplacement, $source, 1, $layoutCount);
-          if ($layoutCount !== 1) { fwrite(STDERR, "Fixed Grav archive-layout check was not found exactly once.\n"); exit(1); }
+          $alreadyPatched = str_contains($source, "if (\$selectedPlatform === 'grav' && \$archiveRootPrefix === '')");
+          if ($layoutCount !== 1 && !$alreadyPatched) { fwrite(STDERR, "Grav archive-layout rule was neither patched nor already in the expected state.\n"); exit(1); }
 
           $requiredPattern = <<<'REGEX'
           ~(\$requiredByPlatform\s*=\s*\[.*?'grav'\s*=>\s*)\[[^\]]*\](\s*,)~s
