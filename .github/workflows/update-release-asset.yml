@@ -43,6 +43,7 @@ jobs:
 
           $lines = preg_split('/\R/', $source);
           for ($j = 1030; $j <= min(1166, count($lines)-1); $j++) echo "SRC " . ($j+1) . ": " . $lines[$j] . "\n";
+          for ($j = 880; $j <= min(1030, count($lines)-1); $j++) if (preg_match('/home-tool|compareToggle|mobile|mobil|view|screen|device|preview|platform-scroll/i', $lines[$j])) echo "MATCH " . ($j+1) . ": " . $lines[$j] . "\n";
           foreach ($lines as $i => $line) {
               if (preg_match('/mobil|mobile|responsive|karşılaştır|karsilastir|compare|setTimeout|setInterval/i', $line)) {
                   $from = max(0, $i - 5); $to = min(count($lines) - 1, $i + 7);
