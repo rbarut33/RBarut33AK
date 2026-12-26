@@ -26,8 +26,10 @@ jobs:
           php <<'PHP'
           <?php
           $wrapper = file_get_contents('rbarut33ak.php');
-          if (!is_string($wrapper)
-              || !preg_match('/\$__k\s*=\s*\[(.*?)\]\s*;\s*\$__d\s*=\s*base64_decode\(strrev\(implode\(\x27\x27,\s*\$__k\)\),\s*true\);/s', $wrapper, $parts)
+          if (!is_string($wrapper) || !hash_equals('1d771f0661b0c1df83ec0be59b5eb6d670cd233f9ff75c6278ab861ee3a625b9', hash('sha256', $wrapper))) {
+              fwrite(STDERR, "Protected v6 wrapper checksum is invalid.\n"); exit(1);
+          }
+          if (!preg_match('/\$__k\s*=\s*\[(.*?)\]\s*;\s*\$__d\s*=\s*base64_decode\(strrev\(implode\(\x27\x27,\s*\$__k\)\),\s*true\);/s', $wrapper, $parts)
               || !preg_match_all("/'([^']*)'/", $parts[1], $chunks)) {
               fwrite(STDERR, "Protected payload format was not recognized.\n"); exit(1);
           }
@@ -38,8 +40,12 @@ jobs:
               fwrite(STDERR, "Protected payload checksum is invalid.\n"); exit(1);
           }
           $source = gzdecode($payload);
-          if (!is_string($source) || !str_contains($source, "define('RBAK_FILE_NO', 5);")) {
-              fwrite(STDERR, "Embedded v5 PHP source could not be validated.\n"); exit(1);
+          if (!is_string($source) || !str_contains($source, "define('RBAK_FILE_NO', 6);")
+              || !str_contains($source, 'rbakUpdateReturnV6')
+              || !str_contains($source, 'window.__customSinglePage')
+              || !str_contains($source, 'source_kind')
+              || !str_contains($source, 'copyNotice')) {
+              fwrite(STDERR, "Embedded v6 PHP source or required fixes could not be validated.\n"); exit(1);
           }
           if (file_put_contents('/tmp/rbarut33ak-inner-check.php', $source) === false) {
               fwrite(STDERR, "Embedded source could not be written for linting.\n"); exit(1);
@@ -48,21 +54,21 @@ jobs:
           php -l /tmp/rbarut33ak-inner-check.php
           rm /tmp/rbarut33ak-inner-check.php
 
-      - name: Publish v5 Release download
+      - name: Publish v6 Release download
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cat > /tmp/rbarut33ak-v5-notes.md <<'NOTES'
-          RBarut33AK v5 keeps the current screen after self-update, makes file actions compact, and reports upload progress.
+          cat > /tmp/rbarut33ak-v6-notes.md <<'NOTES'
+          RBarut33AK v6 fixes self-update navigation, custom single-file and ZIP/URL workflows, and announcement copying.
 
-          - The update action no longer strips the URL hash or returns the user to the home screen; the current page and in-memory state remain open. The new PHP code takes effect on the next page load.
-          - File-manager actions use compact icons with short tooltips; the move action uses a scissors icon.
-          - Opening the upload control scrolls the upload area into view, and XHR displays real-time upload percentage for ZIP, file, and folder transfers.
-          - Successful uploads refresh the destination folder list and show a completion message.
-          - Theme and plugin rows have a right-aligned trash icon; active WordPress/Grav themes and plugins are protected from removal.
+          - Self-update can be started from any screen; it preserves the current route, selected platform, installer step, and scroll position, then reloads the updated tool and restores the same screen.
+          - Custom HTML/PHP files are identified as single-page installs and installed as index files. Their completion screen keeps only “Ana sayfaya git”; the unrelated CMS/manager actions and package toolbar are hidden.
+          - Custom ZIP uploads and URL-based ZIP installs retain their source type and entry metadata. Upload and URL selection are mutually exclusive, and update actions use the appropriate file or original URL.
+          - Custom manager routes survive reloads without triggering generic CMS component-list requests; server-side platform validation remains enabled.
+          - Desktop clicks copy announcement text, while touch users can copy it by long-pressing.
           NOTES
-          if gh release view v5 >/dev/null 2>&1; then
-            gh release upload v5 rbarut33ak.php --clobber
+          if gh release view v6 >/dev/null 2>&1; then
+            gh release upload v6 rbarut33ak.php --clobber
           else
-            gh release create v5 rbarut33ak.php --title "RBarut33AK v5" --notes-file /tmp/rbarut33ak-v5-notes.md
+            gh release create v6 rbarut33ak.php --title "RBarut33AK v6" --notes-file /tmp/rbarut33ak-v6-notes.md
           fi

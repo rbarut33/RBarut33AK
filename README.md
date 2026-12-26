@@ -18,6 +18,8 @@ RBarut33AK, farklı web yazılımlarının kurulum dosyalarını tek bir PHP ara
 - Kurulu platformu algılama ve onayla kaldırma seçeneği sunma.
 - Kurulum aracının kendi PHP dosyasını kaldırma sırasında koruma.
 - Aktarım tamamlandığında alan adının ana adresinden platformun ilk yapılandırmasına geçme.
+- Tekil HTML/PHP dosyalarını `index.html` veya `index.php` olarak kurma; özel ZIP yükleme ya da URL kaynaklarını birbirinden ayırma.
+- Güncelleme sonrasında mevcut ekranı ve kuruluma ait konumu geri yükleme; duyuru metnini tıklayarak veya telefonda basılı tutarak kopyalama.
 
 ## Kullanım
 
@@ -50,7 +52,7 @@ Platformların kendi veritabanı ve sunucu gereksinimleri ayrıca karşılanmal�
 
 Güncel dağıtım dosyası yalnızca [GitHub Releases](https://github.com/rbarut33/RBarut33AK/releases) bölümünde yayımlanır; kaynak depoda ayrıca tutulmaz.
 
-[**rbarut33ak.php dosyasını indir**](https://github.com/rbarut33/RBarut33AK/releases/download/v5/rbarut33ak.php)
+[**rbarut33ak.php dosyasını indir (v6)**](https://github.com/rbarut33/RBarut33AK/releases/download/v6/rbarut33ak.php)
 
 ---
 
