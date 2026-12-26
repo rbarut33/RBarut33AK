@@ -1,4 +1,4 @@
-name: Build and publish protected installer
+name: Validate and publish protected installer
 on:
   push:
     branches:
@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 jobs:
-  build-release:
+  publish-release:
     runs-on: ubuntu-latest
     steps:
       - name: Check out main
@@ -20,109 +20,49 @@ jobs:
         with:
           php-version: '8.3'
 
-      - name: Remove fixed Grav archive-layout requirements and rebuild protected file
+      - name: Validate protected package and embedded source
         run: |
+          php -l rbarut33ak.php
           php <<'PHP'
           <?php
-          $path = 'rbarut33ak.php';
-          $wrapper = file_get_contents($path);
-          if (!is_string($wrapper)) { fwrite(STDERR, "Protected source could not be read.\n"); exit(1); }
-
-          if (!preg_match('/\$__k\s*=\s*(.*?);\s*\$__d\s*=\s*base64_decode\(strrev\(\$__k\),\s*true\);/s', $wrapper, $parts)
+          $wrapper = file_get_contents('rbarut33ak.php');
+          if (!is_string($wrapper)
+              || !preg_match('/\$__k\s*=\s*\[(.*?)\]\s*;\s*\$__d\s*=\s*base64_decode\(strrev\(implode\(\x27\x27,\s*\$__k\)\),\s*true\);/s', $wrapper, $parts)
               || !preg_match_all("/'([^']*)'/", $parts[1], $chunks)) {
               fwrite(STDERR, "Protected payload format was not recognized.\n"); exit(1);
           }
           $payload = base64_decode(strrev(implode('', $chunks[1])), true);
-          if (!is_string($payload)) { fwrite(STDERR, "Protected payload could not be decoded.\n"); exit(1); }
-          if (!preg_match('~hash_equals\(\x27([a-f0-9]{64})\x27~', $wrapper, $hashMatch)
+          if (!is_string($payload)
+              || !preg_match('~hash_equals\(\x27([a-f0-9]{64})\x27~', $wrapper, $hashMatch)
               || !hash_equals($hashMatch[1], hash('sha256', $payload))) {
-              fwrite(STDERR, "Original protected payload hash does not match.\n"); exit(1);
+              fwrite(STDERR, "Protected payload checksum is invalid.\n"); exit(1);
           }
-          $source = gzuncompress($payload);
-          if (!is_string($source)) { fwrite(STDERR, "Protected source could not be decompressed.\n"); exit(1); }
-
-          $lines = preg_split('/\R/', $source);
-          foreach ($lines as $i => $line) {
-              if (preg_match('/telefon|mobil|responsive|viewport|dar görünüm|masaüstü|desktop|screen|view.?mode|device.?mode|dil|language|locale|çeviri|translate|lang(uage)?|select.*lang/i', $line)) {
-                  echo "LANGVIEW " . ($i + 1) . ": " . $line . "\n";
-              }
+          $source = gzdecode($payload);
+          if (!is_string($source) || !str_contains($source, "define('RBAK_FILE_NO', 4);")) {
+              fwrite(STDERR, "Embedded v4 PHP source could not be validated.\n"); exit(1);
           }
-          $compareOld = 'const __finishCompare=()=>{window.__compareMode=false;document.querySelectorAll(".compare-selected").forEach(e=>e.classList.remove("compare-selected"));__syncCompareMode();};';
-          $compareNew = 'const __finishCompare=()=>{__clearCompareSelection();__syncCompareMode();};';
-          $source = str_replace($compareOld, $compareNew, $source, $compareCount);
-          if ($compareCount !== 1) { fwrite(STDERR, "Compare auto-close handler was not uniquely found.\n"); exit(1); }
-          echo "Comparison mode now remains active until the toggle is pressed again.\n";
-
-          $layoutPattern = <<<'REGEX'
-          ~if\s*\(\s*\$selectedPlatform\s*===\s*'grav'\s*&&\s*\$archiveRootPrefix\s*===\s*''\s*\)\s*\{\s*\$stripArchiveRoot\s*=\s*false;\s*if\s*\(\s*\$zip->locateName\('system/src/Grav\.php'\)\s*===\s*false\s*\)\s*\{\s*\$zip->close\(\);\s*failInstall\('Grav arşivinde.*?;\s*\}\s*\}~s
-          REGEX;
-          $layoutReplacement = <<<'REPLACEMENT'
-          if ($selectedPlatform === 'grav' && $archiveRootPrefix === '') {
-                  $stripArchiveRoot = false;
-              }
-          REPLACEMENT;
-          $source = preg_replace($layoutPattern, $layoutReplacement, $source, 1, $layoutCount);
-          $alreadyPatched = str_contains($source, "if (\$selectedPlatform === 'grav' && \$archiveRootPrefix === '')");
-          if ($layoutCount !== 1 && !$alreadyPatched) { fwrite(STDERR, "Grav archive-layout rule was neither patched nor already in the expected state.\n"); exit(1); }
-
-          $requiredPattern = <<<'REGEX'
-          ~(\$requiredByPlatform\s*=\s*\[.*?'grav'\s*=>\s*)\[[^\]]*\](\s*,)~s
-          REGEX;
-          $source = preg_replace($requiredPattern, '${1}[]${2}', $source, 1, $requiredCount);
-          if ($requiredCount !== 1) { fwrite(STDERR, "Grav post-extraction required-file list was not found.\n"); exit(1); }
-
-          $compressed = gzcompress($source, 9);
-          if (!is_string($compressed)) { fwrite(STDERR, "Updated source could not be compressed.\n"); exit(1); }
-          $encoded = strrev(base64_encode($compressed));
-          $chunks = str_split($encoded, 120);
-          $assignment = "\n" . implode(".\n", array_map(static fn($chunk) => "'" . $chunk . "'", $chunks)) . "\n";
-          $wrapper = preg_replace(
-              '/\$__k\s*=\s*.*?;\s*\$__d\s*=\s*base64_decode\(strrev\(\$__k\),\s*true\);/s',
-              '$__k=' . $assignment . ";\n" . '$__d=base64_decode(strrev($__k),true);',
-              $wrapper, 1, $payloadCount
-          );
-          if ($payloadCount !== 1) { fwrite(STDERR, "Protected wrapper payload could not be replaced.\n"); exit(1); }
-          $newHash = hash('sha256', $compressed);
-          $wrapper = preg_replace(
-              '~hash_equals\(\x27[a-f0-9]{64}\x27~',
-              "hash_equals('" . $newHash . "'",
-              $wrapper, 1, $hashCount
-          );
-          if ($hashCount !== 1) { fwrite(STDERR, "Protected wrapper hash could not be updated.\n"); exit(1); }
-
-          if (file_put_contents('rbarut33ak.php', $wrapper) === false
-              || file_put_contents('.rbarut33ak-inner-check.php', $source) === false) {
-              fwrite(STDERR, "Updated protected installer could not be written.\n"); exit(1);
+          if (file_put_contents('/tmp/rbarut33ak-inner-check.php', $source) === false) {
+              fwrite(STDERR, "Embedded source could not be written for linting.\n"); exit(1);
           }
-          $check = gzuncompress(base64_decode(strrev($encoded), true));
-          if (!is_string($check) || $check !== $source
-              || !str_contains($check, 'if ($selectedPlatform === \'grav\' && $archiveRootPrefix === \'\')')) {
-              fwrite(STDERR, "Rebuilt protected installer failed its round-trip check.\n"); exit(1);
-          }
-          echo "Grav layout-only checks removed; protected package rebuilt and round-trip verified.\n";
           PHP
+          php -l /tmp/rbarut33ak-inner-check.php
+          rm /tmp/rbarut33ak-inner-check.php
 
-      - name: Validate generated PHP
-        run: |
-          php -l rbarut33ak.php
-          php -l .rbarut33ak-inner-check.php
-          rm .rbarut33ak-inner-check.php
-
-      - name: Commit updated protected installer
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add rbarut33ak.php
-          if ! git diff --cached --quiet; then
-            git commit -m "Update protected installer [skip ci]"
-            git push origin HEAD:main
-          else
-            echo "Protected installer is already current."
-          fi
-
-      - name: Replace v1 Release download
+      - name: Publish v4 Release download
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          test -s rbarut33ak.php
-          gh release upload v1 rbarut33ak.php --clobber
+          cat > /tmp/rbarut33ak-v4-notes.md <<'NOTES'
+          RBarut33AK v4 adds clear labels for file-manager actions and a visible control for deleting selected items.
+
+          - Copy and move buttons now include text labels and clearer instructions.
+          - A red **Seçilenleri sil** button is available in the file-manager toolbar.
+          - Selected files and folders can be deleted after an explicit confirmation.
+          - The server rejects root-directory and protected-installer deletion and does not follow symlinks while removing folders.
+          - The file list refreshes after a successful delete.
+          NOTES
+          if gh release view v4 >/dev/null 2>&1; then
+            gh release upload v4 rbarut33ak.php --clobber
+          else
+            gh release create v4 rbarut33ak.php --title "RBarut33AK v4" --notes-file /tmp/rbarut33ak-v4-notes.md
+          fi
