@@ -4,9 +4,9 @@ declare(strict_types=1);
 /**
  * RBarut33AK Live Preview Loader
  * Upload this single file to the website's document root and open it.
- * It fetches the current v1 Release PHP on every request and runs it locally.
+ * It fetches the current v3 Release PHP on every request and runs it locally.
  */
-const RBAK_PREVIEW_RELEASE_URL = 'https://github.com/rbarut33/RBarut33AK/releases/download/v1/rbarut33ak.php';
+const RBAK_PREVIEW_RELEASE_URL = 'https://github.com/rbarut33/RBarut33AK/releases/download/v3/rbarut33ak.php';
 const RBAK_PREVIEW_CACHE = __DIR__ . DIRECTORY_SEPARATOR . '.rbarut33ak-live-preview-core.php';
 
 if (!extension_loaded('curl')) {

@@ -50,7 +50,7 @@ Platformların kendi veritabanı ve sunucu gereksinimleri ayrıca karşılanmal�
 
 Güncel dağıtım dosyası yalnızca [GitHub Releases](https://github.com/rbarut33/RBarut33AK/releases) bölümünde yayımlanır; kaynak depoda ayrıca tutulmaz.
 
-[**rbarut33ak.php dosyasını indir**](https://github.com/rbarut33/RBarut33AK/releases/download/v1/rbarut33ak.php)
+[**rbarut33ak.php dosyasını indir**](https://github.com/rbarut33/RBarut33AK/releases/download/v3/rbarut33ak.php)
 
 ---
 
