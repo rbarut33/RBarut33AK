@@ -38,8 +38,8 @@ jobs:
               fwrite(STDERR, "Protected payload checksum is invalid.\n"); exit(1);
           }
           $source = gzdecode($payload);
-          if (!is_string($source) || !str_contains($source, "define('RBAK_FILE_NO', 4);")) {
-              fwrite(STDERR, "Embedded v4 PHP source could not be validated.\n"); exit(1);
+          if (!is_string($source) || !str_contains($source, "define('RBAK_FILE_NO', 5);")) {
+              fwrite(STDERR, "Embedded v5 PHP source could not be validated.\n"); exit(1);
           }
           if (file_put_contents('/tmp/rbarut33ak-inner-check.php', $source) === false) {
               fwrite(STDERR, "Embedded source could not be written for linting.\n"); exit(1);
@@ -48,21 +48,21 @@ jobs:
           php -l /tmp/rbarut33ak-inner-check.php
           rm /tmp/rbarut33ak-inner-check.php
 
-      - name: Publish v4 Release download
+      - name: Publish v5 Release download
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cat > /tmp/rbarut33ak-v4-notes.md <<'NOTES'
-          RBarut33AK v4 adds clear labels for file-manager actions and a visible control for deleting selected items.
+          cat > /tmp/rbarut33ak-v5-notes.md <<'NOTES'
+          RBarut33AK v5 keeps the current screen after self-update, makes file actions compact, and reports upload progress.
 
-          - Copy and move buttons now include text labels and clearer instructions.
-          - A red **Seçilenleri sil** button is available in the file-manager toolbar.
-          - Selected files and folders can be deleted after an explicit confirmation.
-          - The server rejects root-directory and protected-installer deletion and does not follow symlinks while removing folders.
-          - The file list refreshes after a successful delete.
+          - The update action no longer strips the URL hash or returns the user to the home screen; the current page and in-memory state remain open. The new PHP code takes effect on the next page load.
+          - File-manager actions use compact icons with short tooltips; the move action uses a scissors icon.
+          - Opening the upload control scrolls the upload area into view, and XHR displays real-time upload percentage for ZIP, file, and folder transfers.
+          - Successful uploads refresh the destination folder list and show a completion message.
+          - Theme and plugin rows have a right-aligned trash icon; active WordPress/Grav themes and plugins are protected from removal.
           NOTES
-          if gh release view v4 >/dev/null 2>&1; then
-            gh release upload v4 rbarut33ak.php --clobber
+          if gh release view v5 >/dev/null 2>&1; then
+            gh release upload v5 rbarut33ak.php --clobber
           else
-            gh release create v4 rbarut33ak.php --title "RBarut33AK v4" --notes-file /tmp/rbarut33ak-v4-notes.md
+            gh release create v5 rbarut33ak.php --title "RBarut33AK v5" --notes-file /tmp/rbarut33ak-v5-notes.md
           fi
