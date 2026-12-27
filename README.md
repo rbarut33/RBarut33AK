@@ -2,7 +2,7 @@
 
 RBarut33AK, farklı web yazılımlarının kurulum dosyalarını tek bir PHP aracı üzerinden sunucuya aktarmanıza yardımcı olur. Tarayıcıda açılan kategorili arayüz sayesinde farklı kullanım alanlarına yönelik sistemleri aynı noktadan inceleyebilir, seçiminizi yapabilir ve kurulum sürecini başlatabilirsiniz.
 
-**Git deposundan web sitesi:** [https://rbarut33.lxi.be/](https://rbarut33.lxi.be/?utm_source=GitDeposu-RBarut33AK)
+[https://rbarut33.lxi.be/](https://rbarut33.lxi.be/?utm_source=GitDeposu-RBarut33AK)
 
 **Güncel tanıtım, özellikler ve kullanım açıklaması:**  
 [ RBarut33AK – Aktarma ve Kurulum Aracı ](https://rbarut33.wordpress.com/?p=4097)
