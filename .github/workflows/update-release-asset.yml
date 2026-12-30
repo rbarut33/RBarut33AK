@@ -29,48 +29,46 @@ jobs:
           <?php
           $wrapper = file_get_contents('rbarut33ak.php');
           if (!is_string($wrapper) || $wrapper === '') {
-              fwrite(STDERR, "Protected wrapper is missing or empty.\n"); exit(1);
+              fwrite(STDERR, "Protected wrapper is missing or empty.\\n"); exit(1);
           }
-          if (!preg_match('/\$__k\s*=\s*\[(.*?)\]\s*;\s*\$__d\s*=\s*base64_decode\(strrev\(implode\(\x27\x27,\s*\$__k\)\),\s*true\);/s', $wrapper, $parts)
+          if (!preg_match('/\\$__k\\s*=\\s*\\[(.*?)\\]\\s*;\\s*\\$__d\\s*=\\s*base64_decode\\(strrev\\(implode\\(\\x27\\x27,\\s*\\$__k\\)\\),\\s*true\\);/s', $wrapper, $parts)
               || !preg_match_all("/'([^']*)'/", $parts[1], $chunks)) {
-              fwrite(STDERR, "Protected payload format was not recognized.\n"); exit(1);
+              fwrite(STDERR, "Protected payload format was not recognized.\\n"); exit(1);
           }
           $payload = base64_decode(strrev(implode('', $chunks[1])), true);
           if (!is_string($payload)
-              || !preg_match('~hash_equals\(\x27([a-f0-9]{64})\x27~', $wrapper, $hashMatch)
+              || !preg_match('~hash_equals\\(\\x27([a-f0-9]{64})\\x27~', $wrapper, $hashMatch)
               || !hash_equals($hashMatch[1], hash('sha256', $payload))) {
-              fwrite(STDERR, "Protected payload checksum is invalid.\n"); exit(1);
+              fwrite(STDERR, "Protected payload checksum is invalid.\\n"); exit(1);
           }
           $source = gzdecode($payload);
-          if (!is_string($source) || !str_contains($source, "define('RBAK_FILE_NO', 6);")
+          if (!is_string($source) || !str_contains($source, "define('RBAK_FILE_NO', 31);")
               || !str_contains($source, 'rbakUpdateReturnV6')
               || !str_contains($source, 'window.__customSinglePage')
               || !str_contains($source, 'source_kind')
               || !str_contains($source, 'copyNotice')) {
-              fwrite(STDERR, "Embedded v6 PHP source or required fixes could not be validated.\n"); exit(1);
+              fwrite(STDERR, "Embedded installer source or required compatibility features could not be validated.\\n"); exit(1);
           }
           if (file_put_contents('/tmp/rbarut33ak-inner-check.php', $source) === false) {
-              fwrite(STDERR, "Embedded source could not be written for linting.\n"); exit(1);
+              fwrite(STDERR, "Embedded source could not be written for linting.\\n"); exit(1);
           }
           PHP
           php -l /tmp/rbarut33ak-inner-check.php
           rm /tmp/rbarut33ak-inner-check.php
 
-      - name: Publish v6 Release download
+      - name: Publish v7 Release download
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cat > /tmp/rbarut33ak-v6-notes.md <<'NOTES'
-          RBarut33AK v6 fixes self-update navigation, custom single-file and ZIP/URL workflows, and announcement copying.
+          cat > /tmp/rbarut33ak-v7-notes.md <<'NOTES'
+          RBarut33AK v7 updates the protected installer package to internal file revision 31.
 
-          - Self-update can be started from any screen; it preserves the current route, selected platform, installer step, and scroll position, then reloads the updated tool and restores the same screen.
-          - Custom HTML/PHP files are identified as single-page installs and installed as index files. Their completion screen keeps only “Ana sayfaya git”; the unrelated CMS/manager actions and package toolbar are hidden.
-          - Custom ZIP uploads and URL-based ZIP installs retain their source type and entry metadata. Upload and URL selection are mutually exclusive, and update actions use the appropriate file or original URL.
-          - Custom manager routes survive reloads without triggering generic CMS component-list requests; server-side platform validation remains enabled.
-          - Desktop clicks copy announcement text, while touch users can copy it by long-pressing.
+          - Carries forward the protected self-update flow and integrity verification.
+          - Retains the installer and file-management workflows, CMS/platform handling, and custom source installation paths.
+          - Validates both the protected wrapper and its decoded PHP source with PHP 8.3 before publishing the release asset.
           NOTES
-          if gh release view v6 >/dev/null 2>&1; then
-            gh release upload v6 rbarut33ak.php --clobber
+          if gh release view v7 >/dev/null 2>&1; then
+            gh release upload v7 rbarut33ak.php --clobber
           else
-            gh release create v6 rbarut33ak.php --title "RBarut33AK v6" --notes-file /tmp/rbarut33ak-v6-notes.md
+            gh release create v7 rbarut33ak.php --title "RBarut33AK v7" --notes-file /tmp/rbarut33ak-v7-notes.md
           fi
